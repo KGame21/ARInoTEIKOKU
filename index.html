@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>巣穴の王国</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a warm, curious nest-keeper's game — every number is something an ant can feel.
+   IDEA: an ant farm on a desk: a live soil cross-section framed like a glass formicarium, with a keeper's notebook beside it.
+   PICTURE: the cross-section world itself, sky above, tunnels below, ants walking with the sprite sheet's own art.
+   COLOUR and TYPE: deep soil brown + cream notebook + honey amber accent; DotGothic16 for names and numbers, Zen Kaku Gothic New for text.
+   LAYOUT: slim title bar, the world large on the left with tools under it, the notebook panel on the right; stacked below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#2b1d13,#1a120b);--bg2:light-dark(#3a281b,#251a11);--ink:#f2e6cf;--muted:light-dark(#d4bd9a,#b9a383);--card:light-dark(#f4ead6,#e6d8bc);--cink:#2b1d13;--cmuted:#6e5a42;--accent:#f0a020;--line:light-dark(#56402c,#3a2a1c);--red:#d8482c;--green:#5c9c34}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.dot{font-family:"DotGothic16",monospace;font-weight:400}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.bar{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap;padding:12px max(2vw,12px) 10px}
+.bar h1{margin:0;font-size:clamp(26px,3.4vw,36px);line-height:1.05}
+.bar p{margin:0;color:var(--muted);font-size:14px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;padding:0 max(2vw,12px) 20px;max-width:1600px;margin:0 auto}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:8px}
+.stage{position:relative;height:clamp(380px,68vh,720px);border:4px solid #140d08;border-radius:12px;overflow:hidden;background:#2a1c12;box-shadow:0 0 0 1px var(--line),0 10px 30px #0006}
+.stage>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
+.stage>canvas.paint{cursor:crosshair}
+.hud{position:absolute;left:8px;top:8px;right:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;pointer-events:none}
+.hud>*{pointer-events:auto}
+.pill{background:#140d08d8;border:1px solid #ffffff22;border-radius:10px;padding:6px 10px;font-family:"DotGothic16",monospace;font-size:16px;line-height:1.3;display:flex;align-items:center;gap:8px}
+.pill .clock{width:70px;height:6px;border-radius:3px;background:#ffffff22;overflow:hidden}
+.pill .clock i{display:block;height:100%;background:var(--accent)}
+.spd{display:flex;gap:4px;margin-left:auto}
+.spd button,.tb button,.seg button{min-height:40px;min-width:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;font-size:15px}
+.spd button{background:#140d08d8;border-color:#ffffff22}
+.spd button[aria-pressed=true],.tb button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#2b1d13;font-weight:700}
+.alert{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:var(--red);color:#fff;font-family:"DotGothic16",monospace;padding:6px 14px;border-radius:8px;font-size:17px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.alert.on{opacity:1}
+.alert.good{background:var(--accent);color:#2b1d13}
+.insp{position:absolute;left:8px;bottom:8px;max-width:min(320px,80%);background:var(--card);color:var(--cink);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px #0007;display:none}
+.insp.on{display:block}
+.insp b{font-family:"DotGothic16",monospace;font-weight:400;font-size:17px;display:block}
+.insp button{margin-top:6px;min-height:36px;border-radius:8px;border:0;background:var(--red);color:#fff;padding:0 12px;cursor:pointer}
+.tb{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tb .sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+.tb .end{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tb button.warn{border-color:#a8402a}
+.tb button.warn[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.panel{display:flex;flex-direction:column;gap:10px}
+.box{background:var(--card);color:var(--cink);border-radius:12px;padding:12px 14px}
+.box h2{margin:0 0 8px;font-size:19px;line-height:1.2;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.box h2 small{font-family:"Zen Kaku Gothic New",sans-serif;font-size:13px;color:var(--cmuted)}
+.big{display:flex;align-items:baseline;gap:6px;font-family:"DotGothic16",monospace}
+.big b{font-weight:400;font-size:40px;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:14px;margin-top:6px}
+.chips span{white-space:nowrap}
+.chips b{font-family:"DotGothic16",monospace;font-weight:400}
+.sub{font-size:13px;color:var(--cmuted);margin:6px 0 0}
+.row{display:grid;grid-template-columns:5.2em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.row .m{height:10px;border-radius:5px;background:#2b1d1318;overflow:hidden}
+.row .m i{display:block;height:100%;border-radius:5px}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;font-family:"DotGothic16",monospace}
+.lbl{font-size:13px;color:var(--cmuted);margin:8px 0 4px}
+.box .seg{display:flex;flex-wrap:wrap;gap:4px}
+.box .seg button{background:#fffaf0;border-color:#2b1d1330;color:var(--cink);font-size:14px;min-height:38px;padding:0 9px}
+.box .seg button:disabled{opacity:.4;cursor:not-allowed}
+.job{display:grid;grid-template-columns:4em minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:14px}
+.job input{width:100%;accent-color:#b8620c;height:32px}
+.job .v{text-align:right;font-family:"DotGothic16",monospace}
+#log{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.45;max-height:190px;overflow:auto}
+#log li{padding:3px 0;border-bottom:1px dashed #2b1d1322}
+#log li.bad{color:#a8301a}
+#log li.good{color:#3e6e1e}
+#log time{color:var(--cmuted);font-family:"DotGothic16",monospace;margin-right:6px}
+.over{position:absolute;inset:0;background:#140d08ee;display:none;overflow:auto;padding:clamp(14px,3vw,32px)}
+.over.on{display:block}
+.over h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px;line-height:1.1}
+.over>p{color:var(--muted);margin:0 0 14px;max-width:70ch}
+.sp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.spc{all:unset;box-sizing:border-box;background:var(--card);color:var(--cink);border-radius:10px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;border:3px solid transparent}
+.spc:focus-visible{outline:3px solid var(--accent)}
+.spc[aria-pressed=true]{border-color:var(--accent)}
+.spc canvas{width:100%;height:96px;image-rendering:pixelated;background:#3a281b;display:block}
+.spc span{padding:8px 10px 10px;font-size:13px;line-height:1.45;color:var(--cmuted)}
+.spc span b{display:block;font-family:"DotGothic16",monospace;font-weight:400;font-size:18px;color:var(--cink)}
+.spc.lock{cursor:not-allowed;filter:grayscale(1) brightness(.75)}
+.go{margin-top:14px;min-height:48px;padding:0 24px;border-radius:10px;border:0;background:var(--accent);color:#2b1d13;font-weight:700;font-size:17px;cursor:pointer}
+.how{columns:2 260px;font-size:14px;color:var(--muted);margin:16px 0 0;padding-left:1.2em}
+.how li{margin-bottom:4px;break-inside:avoid}
+@media(max-width:600px){.stage{height:62vh}.pill{font-size:14px}.spd button{min-width:36px;padding:0 6px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>巣穴の王国</h1>
+  <p id="sub">女王を選び、巣を掘り、餌と献立で次の世代を育てる地中シミュレーション</p>
+</header>
+
+<div class="game">
+  <div class="col">
+    <div class="stage" id="stage">
+      <canvas id="cv" aria-label="アリの巣の断面。地上と地下のトンネル"></canvas>
+      <div class="hud">
+        <div class="pill"><span id="date">1年目 春 1日</span><span class="clock"><i id="clk"></i></span><span id="wx">昼</span></div>
+        <div class="pill" id="danger" hidden></div>
+        <div class="spd" role="group" aria-label="速度">
+          <button data-spd="0" title="停止 (Space)">停止</button><button data-spd="1">×1</button><button data-spd="2">×2</button><button data-spd="4">×4</button>
+          <button data-zoom="-1" title="縮小">−</button><button data-zoom="1" title="拡大">＋</button>
+        </div>
+      </div>
+      <div class="alert" id="alert" role="status" aria-live="polite"></div>
+      <div class="insp" id="insp"></div>
+      <div class="over" id="start">
+        <h2>女王を選ぶ</h2>
+        <p>結婚飛行を終えた女王が、ひとりで地面に降り立ちました。ここから巣が始まります。</p>
+        <div class="sp" id="spList"></div>
+        <button class="go" id="goBtn">この女王で始める</button>
+        <ul class="how">
+          <li><b>掘る</b>：道具の「掘る」で土をなぞると、働きアリが掘り進めます。石と根は掘れません。</li>
+          <li><b>部屋</b>：掘った通路を「食料庫」「育児室」に指定。食料庫は貯蔵量、育児室は成長速度と産卵数を増やします。</li>
+          <li><b>育児方針</b>：幼虫に与える餌の量と種類でカーストが決まります。兵隊は高くつきます。</li>
+          <li><b>献立</b>：女王に何を食べさせるかで、次に産まれる世代の力・速さ・体力・硬さが変わります。</li>
+          <li><b>天敵</b>：地上に影が落ちたら「退避」。雨の日は入口から水が入ります。門番アリか「入口を塞ぐ」で防げます。</li>
+          <li><b>操作</b>：ドラッグで移動、ホイールで上下。Space で停止、1〜3 で速度、D で掘る、V で見る。</li>
+        </ul>
+      </div>
+      <div class="over" id="over"></div>
+    </div>
+    <div class="tb" role="toolbar" aria-label="道具" id="tools">
+      <button data-tool="look" title="ドラッグで移動・クリックで調べる (V)">見る</button>
+      <button data-tool="dig" title="なぞった土を掘る (D)">掘る</button>
+      <button data-tool="undig">取消</button>
+      <span class="sep"></span>
+      <button data-tool="food">食料庫</button>
+      <button data-tool="nursery">育児室</button>
+      <button data-tool="fungus" id="fungusBtn" hidden>菌園</button>
+      <button data-tool="unroom">部屋を解除</button>
+      <span class="end">
+        <button id="sealBtn" class="warn" aria-pressed="false">入口を塞ぐ</button>
+        <button id="recallBtn" class="warn" aria-pressed="false">地上から退避</button>
+      </span>
+    </div>
+    <p class="hint" id="toolHint">見る：ドラッグで移動、アリや天敵をクリックで詳しく見る。</p>
+  </div>
+
+  <aside class="panel" aria-label="コロニーの記録">
+    <section class="box"><h2>コロニー <small id="spName"></small></h2>
+      <div class="big"><b id="pop">0</b><span>匹</span></div>
+      <div class="chips" id="castes"></div>
+      <p class="sub" id="brood"></p></section>
+    <section class="box"><h2>食料 <small id="cap"></small></h2><div id="food"></div></section>
+    <section class="box"><h2>女王 <small id="qstate"></small></h2>
+      <div id="queen"></div>
+      <div class="lbl">献立：次の世代の形質が変わる</div>
+      <div class="seg" id="diet" role="group" aria-label="女王の献立"></div>
+      <div class="lbl">次の世代の形質</div>
+      <div id="traits"></div></section>
+    <section class="box"><h2>仕事の割り振り <small id="jobInfo"></small></h2><div id="jobs"></div>
+      <p class="sub">兵隊は防衛、偵察は餌探し、貯蜜は食料庫、門番は入口に固定されます。</p></section>
+    <section class="box"><h2>育児方針</h2>
+      <div class="seg" id="policy" role="group" aria-label="育児方針"></div>
+      <p class="sub" id="pcost"></p></section>
+    <section class="box"><h2>記録</h2><ul id="log"></ul></section>
+  </aside>
+</div>
+
+<script type="application/json" id="sprite-data">{"worker_minor":{"ja":"小型働きアリ","group":"caste","note":"育児・掃除・女王の世話","w":20,"h":13,"palette":{"a":"#66658a","b":"#1f1e2d","c":"#353449","d":"#262536","e":"#77769a","f":"#3f3e58","g":"#6a6680","h":"#0c0a10"},"frames":[["..................h.","................hh..","...............h....","........h......hhh..","..hhhh.hehhhhhheeeh.",".haaaahheheeeddfgfh.","hbcccchdddffffhdddh.",".hbbbbhddhddddddhh.h","..hhhhd..ddhdd..d...",".....d.....d....d...",".....d.....d.....d..","....d.....d......d..","...d......d.......d."],["..................h.","................hh..","...............h....","........h......hhh..","..hhhh.hehhhhhheeeh.",".haaaahheheeeddfgfh.","hbcccchdddffffhdddh.",".hbbbbhhddddddddhh.h","..hhhh.d..dddd.d....",".......d..d.....d...","......d..d......d...","......d..d.......d..",".....d..d........d.."]]},"worker":{"ja":"中型働きアリ","group":"caste","note":"採餌・掘削・運搬","w":23,"h":15,"palette":{"a":"#66658a","b":"#353449","c":"#1f1e2d","d":"#262536","e":"#77769a","f":"#3f3e58","g":"#6a6680","h":"#0c0a10"},"frames":[[".....................hh","...................hh..","..................h....","...................h...","...hhhh..h..hhh..hhh...","..haaaahhehheeehheeeh..",".habbbbahehefffddffgdh.","hcbbbbbcdddfffffhdddhh.",".hcbbbbcddhdddddddhh..h","..hccccd..ddhdhd..d....","...hhhhd.....d....d....","......d.....d......d...",".....d......d......d...",".....d.....d........d..","....d......d........d.."],[".....................hh","...................hh..","..................h....","...................h...","...hhhh..h..hhh..hhh...","..haaaahhehheeehheeeh..",".habbbbahehefffddffgdh.","hcbbbbbcdddfffffhdddhh.",".hcbbbbchdddddddddhh..h","..hcccchd..dddhd.d.....","...hhhh.d..d......d....",".......d...d......d....",".......d..d.......d....","......d...d........d...","......d..d.........d..."]]},"soldier":{"ja":"兵隊アリ","group":"caste","note":"大きな頭と大顎で戦う","w":28,"h":17,"palette":{"a":"#66658a","b":"#353449","c":"#1f1e2d","d":"#262536","e":"#77769a","f":"#3f3e58","g":"#6a6680","h":"#0c0a10"},"frames":[["........................hh..","......................hh....",".....................h......","...................hhhh.....","..................heeeeh....","...hhhhh..h.hhhhhheffffeh...","..haaaaahheheeeeehefffgfeh..",".habbbbbhhehefffddffffffdh..","hcbbbbbbcdddfffffhdffffdh.hh",".hcbbbbbhddhdddddddddddh.h.h","..hcccccd..ddhdhd.dhhhh...h.","...hhhhhd.....d....d........",".......d.....d.....d........",".......d.....d......d.......","......d......d......d.......","......d.....d........d......",".....d......d........d......"],["........................hh..","......................hh....",".....................h......","...................hhhh.....","..................heeeeh....","...hhhhh..h.hhhhhheffffeh...","..haaaaahheheeeeehefffgfeh..",".habbbbbhhehefffddffffffdh..","hcbbbbbbcdddfffffhdffffdh.hh",".hcbbbbbhhdddddddddddddh.h.h","..hccccch.d.dddhd.dhhhh...h.","...hhhhh.d..d......d........",".........d..d......d........","........d..d.......d........","........d..d.......d........",".......d..d.........d.......",".......d..d.........d......."]]},"scout":{"ja":"偵察アリ","group":"caste","note":"長い脚と触角","w":24,"h":17,"palette":{"a":"#66658a","b":"#1f1e2d","c":"#353449","d":"#262536","e":"#77769a","f":"#3f3e58","g":"#6a6680","h":"#0c0a10"},"frames":[[".......................h",".....................hh.","...................hh...","..................h.....","..................h.....","........h...hh...hhh....","..hhhh.hehhheehhheeeh...",".haaaahheheeffeddfgfh...","hbccccbdddffffffhdddhh..",".hbbbbdddhddddddhddh..h.","..hhhd...ddhhdhdd.d.....",".....d......d......d....","....d.......d......d....","...d.......d........d...","..d........d........d...","..d.......d..........d..",".d........d..........d.."],[".......................h",".....................hh.","...................hh...","..................h.....","..................h.....","........h...hh...hhh....","..hhhh.hehhheehhheeeh...",".haaaahheheeffeddfgfh...","hbccccbdddffffffhdddhh..",".hbbbbhddhddddddhddh..h.","..hhhh.d.ddhddhdd.d.....","......d....d.......d....","......d....d.......d....",".....d....d........d....",".....d...d.........d....","....d....d..........d...","....d...d...........d..."]]},"replete":{"ja":"貯蜜アリ","group":"caste","note":"腹に蜜をためた生きた食料庫","w":26,"h":15,"palette":{"a":"#ffe08a","b":"#f0a020","c":"#b8620c","d":"#4f3218","e":"#ab7c44","f":"#7a5028","g":"#6a6680","h":"#0c0a10"},"frames":[[".......................hh.",".....hh..............hh...","..hhhaahhh..........h.....",".haaabbaaah..h..hh..hhh...","habbbbbbbbahhehheehheeeh..","habbbbbbbbbhheheffddfgfh..","habbbbbbbbbhdddffffhdddhh.","habbbbbbbbbhddhddddddhh..h","habbbbbbbbbd..ddhdd.d.....","hcbbbbbbbbcd.....d...d....",".hcccbbcccd.....d....d....","..hhhcchhhd.....d.....d...",".....hh..d......d.....d...",".........d.....d.......d..","........d......d.......d.."],[".......................hh.",".....hh..............hh...","..hhhaahhh..........h.....",".haaabbaaah..h..hh..hhh...","habbbbbbbbahhehheehheeeh..","habbbbbbbbbhheheffddfgfh..","habbbbbbbbbhdddffffhdddhh.","habbbbbbbbbhhddddddddhh..h","habbbbbbbbbh.d.dddd.d.....","hcbbbbbbbbchd..d.....d....",".hcccbbccch.d..d.....d....","..hhhcchhh.d..d......d....",".....hh....d..d......d....","..........d..d........d...","..........d..d........d..."]]},"doorkeeper":{"ja":"門番アリ","group":"caste","note":"平たい頭で入口をふさぐ","w":25,"h":16,"palette":{"a":"#66658a","b":"#353449","c":"#1f1e2d","d":"#262536","e":"#77769a","f":"#3f3e58","g":"#6a6680","h":"#0c0a10"},"frames":[["......................hh.","....................hh...","...................h.....","....................h....","..................hhh....","...hhhh..h..hhh..haaah...","..haaaahhehheeehhabbbah..",".habbbbahehefffddbbbgbh..","hcbbbbbcdddfffffhbbbbbh..",".hcbbbbcddhdddddddbbbchh.","..hccccd..ddhdhd.hdcch..h","...hhhhd.....d....dhh....","......d.....d......d.....",".....d......d......d.....",".....d.....d........d....","....d......d........d...."],["......................hh.","....................hh...","...................h.....","....................h....","..................hhh....","...hhhh..h..hhh..haaah...","..haaaahhehheeehhabbbah..",".habbbbahehefffddbbbgbh..","hcbbbbbcdddfffffhbbbbbh..",".hcbbbbchdddddddddbbbchh.","..hcccchd..dddhd.dccch..h","...hhhh.d..d......dhh....",".......d...d......d......",".......d..d.......d......","......d...d........d.....","......d..d.........d....."]]},"alate_male":{"ja":"有翅オス","group":"caste","note":"結婚飛行で飛ぶ","w":21,"h":15,"palette":{"a":"#6a6984","b":"#24232e","c":"#3a3948","d":"#9a98b4","e":"#0c0a10","f":"#d6ecffb4","g":"#7d9cbcff"},"frames":[["..ffffff.............","ggffffffff.........ee","ffggggfffff......ee..",".fggggggggff....e....","........ffggee..ee...","..eeee.eaeeaaaeeaae..",".eaaaaeeaeacccbbcde..","ebccccbbbbcccccebbe..",".ebbbbebbebbbbbbbe...","..eeeeb..bbebeb..b...","......b.....b....b...",".....b.....b......b..","....b......b......b..","....b.....b........b.","...b......b........b."],["..ffffff.............","ggffffffff.........ee","ffggggfffff......ee..",".fggggggggff....e....","........ffggee..ee...","..eeee.eaeeaaaeeaae..",".eaaaaeeaeacccbbcde..","ebccccbbbbcccccebbe..",".ebbbbeebbbbbbbbbe...","..eeee.b..bbbeb.b....",".......b..b......b...","......b...b......b...","......b..b.......b...",".....b...b........b..",".....b..b.........b.."]]},"alate_queen":{"ja":"有翅の新女王","group":"caste","note":"結婚飛行のあと翅を落とす","w":27,"h":16,"palette":{"a":"#66658a","b":"#353449","c":"#1f1e2d","d":"#262536","e":"#77769a","f":"#3f3e58","g":"#6a6680","h":"#0c0a10","i":"#7d9cbcff","j":"#d6ecffb4"},"frames":[["....jjjjjjj..............hh","..iiijjjjjjjj..........hh..","..jjjiiiijjjjjj.......h....","...jiiiiiiiiiijj.......h...","..hhaaahh..jjiiihhhh.hhhh..",".haabbbaah.heheeeeeeheeeeh.",".habbbbbbahheheffffddffgfh.","hcbbbbbbbbhdddffffffhddddh.",".hbbbbbbbchddhddddddddhhh.h",".hccbbbcchd..ddhhdhd.d.....","..hhccchh.d......d....d....","....hhh..d......d.....d....",".........d......d......d...","........d.......d......d...","........d......d........d..",".......d.......d........d.."],["....jjjjjjj..............hh","..iiijjjjjjjj..........hh..","..jjjiiiijjjjjj.......h....","...jiiiiiiiiiijj.......h...","..hhaaahh..jjiiihhhh.hhhh..",".haabbbaah.heheeeeeeheeeeh.",".habbbbbbahheheffffddffgfh.","hcbbbbbbbbhdddffffffhddddh.",".hbbbbbbbchhddddddddddhhh.h",".hccbbbcch..d.dhddhd.d.....","..hhccchh..d...d......d....","....hhh....d...d......d....","..........d...d.......d....","..........d...d.......d....",".........d...d.........d...",".........d...d.........d..."]]},"q_kuro":{"ja":"クロオオアリの女王","group":"species","note":"重装の黒｜バランス型・初心者向け","w":30,"h":17,"palette":{"a":"#66658a","b":"#353449","c":"#1f1e2d","d":"#262536","e":"#77769a","f":"#3f3e58","g":"#6a6680","h":"#0c0a10"},"frames":[["...........................hh.",".........................hh...","........................h.....","....hhhhh........hhh.....h....","..hhaaaaah...h.heeeehh.hhhh...",".haabbbbbah.heheefffeeheeeeh..",".habbbbbbbahhehefffffddffgfh..","hcbbbbbbbbbhdddfffffffhddddhh.",".hbbbbbbbbchddhdddddddddhhh..h",".hccbbbbbchd..ddhhdhhd.d......","..hhccccch.d......d.....d.....","....hhhhh.d......d......d.....","..........d......d.......d....",".........d.......d.......d....",".........d.......d.......d....","........d.......d.........d...","........d.......d.........d..."],["...........................hh.",".........................hh...","........................h.....","....hhhhh........hhh.....h....","..hhaaaaah...h.heeeehh.hhhh...",".haabbbbbah.heheefffeeheeeeh..",".habbbbbbbahhehefffffddffgfh..","hcbbbbbbbbbhdddfffffffhddddhh.",".hbbbbbbbbchhdddddddddddhhh..h",".hccbbbbbch..d.dhddhhd.d......","..hhccccch..d....d......d.....","....hhhhh...d...d.......d.....","...........d....d.......d.....","...........d...d........d.....","...........d...d.........d....","..........d...d..........d....","..........d...d..........d...."]]},"q_fire":{"ja":"ヒアリの女王","group":"species","note":"赤い洪水｜繁殖・物量型","w":29,"h":16,"palette":{"a":"#8c3c22","b":"#5e2414","c":"#3e160c","d":"#7a2410","e":"#e2793a","f":"#b4421a","g":"#200a04","h":"#0c0a10"},"frames":[["...........................hh",".........................hh..","........................h....","....hhh..................h...","..hhaaahh.......heehhh.hhh...",".haabbbaah..h.hheeeeeeheeeh..",".habbbbbbahheheheffffddffgdh.","hcbbbbbbbbhdddddffffffhdddhh.","hhbbbbbbbchhhddhddddddddhh..h",".hccbbbcch..d..ddhhdhd.d.....","..hhccchh...d......d....d....","....hhh....d......d.....d....","...........d......d......d...","..........d.......d......d...","..........d......d........d..",".........d.......d........d.."],["...........................hh",".........................hh..","........................h....","....hhh..................h...","..hhaaahh.......heehhh.hhh...",".haabbbaah..h.hheeeeeeheeeh..",".habbbbbbahheheheffffddffgdh.","hcbbbbbbbbhdddddffffffhdddhh.","hhbbbbbbbchhhhddddddddddhh..h",".hccbbbcch....d.dhddhd.d.....","..hhccchh....d...d......d....","....hhh......d...d......d....","............d...d.......d....","............d...d.......d....","...........d...d.........d...","...........d...d.........d..."]]},"w_fire":{"ja":"ヒアリの働きアリ","group":"species","note":"毒針を持つ小型種","w":23,"h":13,"palette":{"a":"#8c3c22","b":"#3e160c","c":"#5e2414","d":"#7a2410","e":"#e2793a","f":"#b4421a","g":"#200a04","h":"#0c0a10"},"frames":[["....................h..","..................hh...",".................h.....",".................hhh...","..hhhh..h.h.hhhhheeeh..",".haaaahheheheeeddfgfh..","hbcccchdddddffffhdddhh.","hhbbbbhhhddhddddddhh..h","..hhhh..d..ddhdd..d....",".......d.....d....d....",".......d.....d.....d...","......d.....d......d...",".....d......d.......d.."],["....................h..","..................hh...",".................h.....",".................hhh...","..hhhh..h.h.hhhhheeeh..",".haaaahheheheeeddfgfh..","hbcccchdddddffffhdddhh.","hhbbbbhhhhddddddddhh..h","..hhhh...d..dddd.d.....",".........d..d.....d....","........d..d......d....","........d..d.......d...",".......d..d........d..."]]},"q_leaf":{"ja":"ハキリアリの女王","group":"species","note":"葉を刻む農夫｜菌園の大帝国","w":33,"h":18,"palette":{"a":"#c46c34","b":"#8f421b","c":"#5e2610","d":"#0c0a10","e":"#1a0a04"},"frames":[["..............................dd.","............................dd...","...........................d.....","............................d....","....ddddd...........d.....ddd....","..ddaaaaad......ddaaaddd.daaad...",".daabbbbbad..d.dddaabaaadabbbad..",".dabbbbbbbaddadadabbbbbccbbbebd..","dcbbbbbbbbbdcccccbbbbbbbdcbbbcdd.",".dbbbbbbbbcdddccdccccccccccccd..d",".dccbbbbbcd..c..ccddcddc.cddd....","..ddcccccd...c......c.....c......","....ddddd...c......c......c......","............c......c.......c.....","...........c.......c.......c.....","...........c.......c.......c.....","..........c.......c.........c....","..........c.......c.........c...."],["..............................dd.","............................dd...","...........................d.....","............................d....","....ddddd...........d.....ddd....","..ddaaaaad......ddaaaddd.daaad...",".daabbbbbad..d.dddaabaaadabbbad..",".dabbbbbbbaddadadabbbbbccbbbebd..","dcbbbbbbbbbdcccccbbbbbbbdcbbbcdd.",".dbbbbbbbbcddddccccccccccccccd..d",".dccbbbbbcd....c.cdccddc.cddd....","..ddcccccd....c....c......c......","....ddddd.....c...c.......c......",".............c....c.......c......",".............c...c........c......",".............c...c.........c.....","............c...c..........c.....","............c...c..........c....."]]},"w_leaf":{"ja":"ハキリアリの運搬役","group":"species","note":"切った葉を菌園へ運ぶ","w":24,"h":19,"palette":{"a":"#c46c34","b":"#5e2610","c":"#8f421b","d":"#1a0a04","e":"#0c0a10","f":"#4e9a34","g":"#2c5e1e","h":"#7cc44a"},"frames":[["..................ggg...",".................gffh...",".................gffh...","................gffhfg..","................gffhff..","...............gfffhffee","...............gffhfffg.","..............gfffhffff.","..............gfffhffff.","...........e.eee..eee...","..eeee..e.e.eaaaeeaaae..",".eaaaaeeaeaeacccbbccdbe.","ebccccebbbbbcccccebbbee.",".ebbbbeeebbebbbbbbbee..e","..eeee..b..bbebeb..b....",".......b.....b.....b....",".......b.....b......b...","......b.....b.......b...",".....b......b........b.."],["..................ggg...",".................gffh...",".................gffh...","................gffhfg..","................gffhff..","...............gfffhffee","...............gffhfffg.","..............gfffhffff.","..............gfffhffff.","...........e.eee..eee...","..eeee..e.e.eaaaeeaaae..",".eaaaaeeaeaeacccbbccdbe.","ebccccebbbbbcccccebbbee.",".ebbbbeeeebbbbbbbbbee..e","..eeee...b..bbbeb.b.....",".........b..b......b....","........b..b.......b....","........b..b........b...",".......b..b.........b..."]]},"s_leaf":{"ja":"ハキリアリの兵隊","group":"species","note":"巨大な頭の守り手","w":31,"h":18,"palette":{"a":"#c46c34","b":"#8f421b","c":"#5e2610","d":"#1a0a04","e":"#0c0a10"},"frames":[["..........................ee...","........................ee.....",".......................e.......","........................e......",".....................eeeee.....","....................eaaaaae....","...eeee......e.eee.eabbbbbae...","..eaaaae..e.e.eaaaeeabbbdbbe...",".eabbbbaeeaeaeabbbccbbbbbbbee..","ecbbbbbbecccccbbbbbecbbbbbce.ee",".ecbbbbceeeccecccccccccccce.e.e","..ecccce..c..ccecec.ceeeee...e.","...eeee...c.....c....c.........",".........c.....c.....c.........",".........c.....c......c........","........c......c......c........","........c.....c........c.......",".......c......c........c......."],["..........................ee...","........................ee.....",".......................e.......","........................e......",".....................eeeee.....","....................eaaaaae....","...eeee......e.eee.eabbbbbae...","..eaaaae..e.e.eaaaeeabbbdbbe...",".eabbbbaeeaeaeabbbccbbbbbbbee..","ecbbbbbbecccccbbbbbecbbbbbce.ee",".ecbbbbceeeecccccccccccccce.e.e","..ecccce....c.cccec.ceeeee...e.","...eeee....c..c......c.........","...........c..c......c.........","..........c..c.......c.........","..........c..c.......c.........",".........c..c.........c........",".........c..c.........c........"]]},"q_army":{"ja":"グンタイアリの女王","group":"species","note":"放浪の軍勢｜翅のない巨大な女王","w":36,"h":16,"palette":{"a":"#c87a36","b":"#90461a","c":"#5c2a0e","d":"#e8963e","e":"#b8601e","f":"#7a3a10","g":"#0c0a10"},"frames":[["..................................gg","................................gg..","...............................g....",".......ggggg....................g...","...ggggaaaaagggg.......gggggg.ggg...","..gaaaabbbbbaaaag..g.ggaaaaaagdddg..",".gabbbbbbbbbbbbbaggagagabbbbcceeefg.","gcbbbbbbbbbbbbbbbccccccbbbbbbgfffgg.",".gcbbbbbbbbbbbbbcgggccgccccccccgg..g","..gccccbbbbbccccg..c..ccggcgc.c.....","...ggggcccccgggg...c......c....c....",".......ggggg......c......c.....c....","..................c......c......c...",".................c.......c......c...",".................c......c........c..","................c.......c........c.."],["..................................gg","................................gg..","...............................g....",".......ggggg....................g...","...ggggaaaaagggg.......gggggg.ggg...","..gaaaabbbbbaaaag..g.ggaaaaaagdddg..",".gabbbbbbbbbbbbbaggagagabbbbcceeefg.","gcbbbbbbbbbbbbbbbccccccbbbbbbgfffgg.",".gcbbbbbbbbbbbbbcggggccccccccccgg..g","..gccccbbbbbccccg....c.cgccgc.c.....","...ggggcccccgggg....c...c......c....",".......ggggg........c...c......c....","...................c...c.......c....","...................c...c.......c....","..................c...c.........c...","..................c...c.........c..."]]},"s_army":{"ja":"グンタイアリの兵隊","group":"species","note":"鉤状の大顎で襲撃","w":29,"h":16,"palette":{"a":"#c87a36","b":"#90461a","c":"#5c2a0e","d":"#e8963e","e":"#b8601e","f":"#7a3a10","g":"#0c0a10"},"frames":[["........................gg...","......................gg.....",".....................g.......","....................ggg......","...gg.........ggg..gddg......","..gaagg..g.g.gaaaggdeedg.....",".gabbaaggagagabbbcceeeefg....","gcbbbbbgcccccbbbbbgfeefggggg.",".gcbbccggcccgcccccccffg.....g","..gccgg.c...ccgcgc..cg......g","...gg...c......c....c......g.",".......c......c......c.......",".......c......c......c.......","......c.......c.......c......","......c......c........c......",".....c.......c.........c....."],["........................gg...","......................gg.....",".....................g.......","....................ggg......","...gg.........ggg..gddg......","..gaagg..g.g.gaaaggdeedg.....",".gabbaaggagagabbbcceeeefg....","gcbbbbbgcccccbbbbbgfeefggggg.",".gcbbccggggcccccccccffg.....g","..gccgg...c..cccgc.cgg......g","...gg.....c..c......c......g.",".........c...c......c........",".........c..c........c.......","........c..c.........c.......","........c..c..........c......",".......c..c...........c......"]]},"q_honey":{"ja":"ミツツボアリの女王","group":"species","note":"蜜の貯蔵庫｜備蓄・耐久型","w":29,"h":16,"palette":{"a":"#ab7c44","b":"#7a5028","c":"#4f3218","d":"#1a0e04","e":"#0c0a10"},"frames":[["..........................ee.","........................ee...",".......................e.....","....eeee.........e......e....","..eeaaaaee..e.eaaaeee.eeee...",".eaabbbbaaeeaeaaabaaaeaaaae..",".eabbbbbbbeeaeabbbbbccbbdbe..","ecbbbbbbbbccccbbbbbbbeccccee.",".ebbbbbbbbecceccccccccceee..e",".eccbbbbccc..cceeceec.c......","..eecccceec......c.....c.....","....eeee.c......c......c.....",".........c......c.......c....","........c.......c.......c....","........c......c.........c...",".......c.......c.........c..."],["..........................ee.","........................ee...",".......................e.....","....eeee.........e......e....","..eeaaaaee..e.eaaaeee.eeee...",".eaabbbbaaeeaeaaabaaaeaaaae..",".eabbbbbbbeeaeabbbbbccbbdbe..","ecbbbbbbbbccccbbbbbbbeccccee.",".ebbbbbbbbeeccccccccccceee..e",".eccbbbbcce.c.cecceec.c......","..eeccccee.c...c.......c.....","....eeee...c...c.......c.....","..........c...c........c.....","..........c...c........c.....",".........c...c..........c....",".........c...c..........c...."]]},"w_honey":{"ja":"ミツツボアリの働きアリ","group":"species","note":"砂漠を駆ける採餌係","w":22,"h":15,"palette":{"a":"#ab7c44","b":"#4f3218","c":"#7a5028","d":"#1a0e04","e":"#0c0a10"},"frames":[["....................ee","..................ee..",".................e....","..................e...","........e..eee..eee...","..eeee.eaeeaaaeeaaae..",".eaaaaeeaeacccbbccde..","ebccccbbbbcccccebbbee.",".ebbbbbbbebbbbbbbee..e","..eeeb...bbebeb..b....",".....b......b....b....","....b......b......b...","...b.......b.......b..","...b......b........b..","..b.......b.........b."],["....................ee","..................ee..",".................e....","..................e...","........e..eee..eee...","..eeee.eaeeaaaeeaaae..",".eaaaaeeaeacccbbccde..","ebccccbbbbcccccebbbee.",".ebbbbeebbbbbbbbbee..e","..eeee.b..bbbeb..b....",".......b..b......b....","......b..b........b...",".....b...b........b...",".....b..b..........b..","....b..b...........b.."]]},"q_trap":{"ja":"アギトアリの女王","group":"species","note":"一撃の顎｜精鋭・少数型","w":32,"h":16,"palette":{"a":"#9c6434","b":"#6b3c1a","c":"#40220e","d":"#e8c060","e":"#0c0a10"},"frames":[[".........................ee.....",".......................ee.......","......................e.........",".......................e........","...eeeeee..e.eaaeeee.eeee.......","..eaaaaaaeeaeaaaaaaaeaaaae......",".eabbbbbbaeaeabbbbbccbbdbe......","ecbbbbbbbccccbbbbbbbecccceeeeee.",".ecbbbbbbccceccccccccceee.ccccce","..eccccccc..cceeceec.c..........","...eeeeeec......c.....c.........","........c......c......c.........","........c......c.......c........",".......c.......c.......c........",".......c......c.........c.......","......c.......c.........c......."],[".........................ee.....",".......................ee.......","......................e.........",".......................e........","...eeeeee..e.eaaeeee.eeee.......","..eaaaaaaeeaeaaaaaaaeaaaae......",".eabbbbbbaeaeabbbbbccbbdbe......","ecbbbbbbbccccbbbbbbbecccceeeeee.",".ecbbbbbbceccccccccccceee.ccccce","..ecccccce.c.cecceec.c..........","...eeeeee.c...c.......c.........","..........c...c.......c.........",".........c...c........c.........",".........c...c........c.........","........c...c..........c........","........c...c..........c........"]]},"w_trap":{"ja":"アギトアリの働きアリ","group":"species","note":"180度開く大顎で一瞬で挟む","w":27,"h":15,"palette":{"a":"#9c6434","b":"#6b3c1a","c":"#40220e","d":"#e8c060","e":"#0c0a10"},"frames":[[".....................ee....","...................ee......","..................e........","...................e.......","...ee....e..eee..eee.......","..eaaee.eaeeaaaeeaaae......",".eabbaaeeaeabbbccbbdce.....","ecbbbbbecccbbbbbeccceeeeee.",".ecbbcceccecccccccee.ccccce","..ecceec..ccecec..c........","...ee..c.....c....c........","......c.....c......c.......",".....c......c......c.......",".....c.....c........c......","....c......c........c......"],[".....................ee....","...................ee......","..................e........","...................e.......","...ee....e..eee..eee.......","..eaaee.eaeeaaaeeaaae......",".eabbaaeeaeabbbccbbdce.....","ecbbbbbecccbbbbbeccceeeeee.",".ecbbcceecccccccccee.ccccce","..eccee.c..cccec.c.........","...ee...c..c......c........",".......c...c......c........",".......c..c.......c........","......c...c........c.......","......c..c.........c......."]]},"q_samurai":{"ja":"サムライアリの女王","group":"species","note":"隠し種｜奴隷狩り","w":31,"h":16,"palette":{"a":"#c8542a","b":"#922c16","c":"#5a180c","d":"#200804","e":"#0c0a10"},"frames":[["..........................ee...","........................ee.....",".......................e.......","....eee.................e......","..eeaaaee...e.eaaeeee.eeee.....",".eaabbbaae.eaeaaaaaaaeaaaae....",".eabbbbbbaeeaeabbbbbccbbdbeeee.","ecbbbbbbbbecccbbbbbbbecccce...e",".ebbbbbbbcecceccccccccceee....e",".eccbbbccec..cceeceec.c........","..eecccee.c......c.....c.......","....eee..c......c......c.......",".........c......c.......c......","........c.......c.......c......","........c......c.........c.....",".......c.......c.........c....."],["..........................ee...","........................ee.....",".......................e.......","....eee.................e......","..eeaaaee...e.eaaeeee.eeee.....",".eaabbbaae.eaeaaaaaaaeaaaae....",".eabbbbbbaeeaeabbbbbccbbdbeeee.","ecbbbbbbbbecccbbbbbbbecccce...e",".ebbbbbbbceeccccccccccceee....e",".eccbbbcce..c.cecceec.c........","..eecccee..c...c.......c.......","....eee....c...c.......c.......","..........c...c........c.......","..........c...c........c.......",".........c...c..........c......",".........c...c..........c......"]]},"w_samurai":{"ja":"サムライアリの戦士","group":"species","note":"鎌状の大顎で他種の蛹を奪う","w":24,"h":15,"palette":{"a":"#c8542a","b":"#5a180c","c":"#922c16","d":"#200804","e":"#0c0a10"},"frames":[["....................ee..","..................ee....",".................e......","..................e.....","........e..eee..eee.....","..eeee.eaeeaaaeeaaae....",".eaaaaeeaeacccbbccdbeee.","ebccccbbbbcccccebbbe...e",".ebbbbebbebbbbbbbee....e","..eeeeb..bbebeb..b......","......b.....b....b......",".....b.....b......b.....","....b......b......b.....","....b.....b........b....","...b......b........b...."],["....................ee..","..................ee....",".................e......","..................e.....","........e..eee..eee.....","..eeee.eaeeaaaeeaaae....",".eaaaaeeaeacccbbccdbeee.","ebccccbbbbcccccebbbe...e",".ebbbbeebbbbbbbbbee....e","..eeee.b..bbbeb.b.......",".......b..b......b......","......b...b......b......","......b..b.......b......",".....b...b........b.....",".....b..b.........b....."]]},"egg":{"ja":"卵","group":"stage","note":"3日でふ化","w":5,"h":6,"palette":{"a":"#ffffff","b":"#f2ecd8","c":"#cfc6a8","d":"#0c0a10"},"frames":[[".ddd.","daaad","dabbd","dabbd","dcccd",".ddd."]]},"eggs":{"ja":"卵塊","group":"stage","note":"育児アリがまとめて世話をする","w":9,"h":10,"palette":{"a":"#ffffff","b":"#f2ecd8","c":"#cfc6a8","d":"#0c0a10"},"frames":[["..d..dd..",".daddaad.","dabadabad","dabbdabcd","dcbcdccd.",".dcdadd..","..dabad..","..dabbd..","..dcccd..","...ddd..."]]},"larva_s":{"ja":"幼虫（若齢）","group":"stage","note":"毎日タンパク質が必要","w":10,"h":8,"palette":{"a":"#fffaea","b":"#cdbd96","c":"#eee3c4","d":"#cbbd98","e":"#9a6a2c","f":"#0c0a10"},"frames":[["....fff...","..ffaaaf..",".fabcdcaf.","fabcdfdcdf","fabcf.fef.","fdbcafff..",".fdbdddf..","..fffff..."],["....fff...","..ffaaaf..",".fabcdcaf.","fabcdfcdf.","fabcffef..","fdbcaff...",".fdbdddf..","..fffff..."]]},"larva_l":{"ja":"幼虫（終齢）","group":"stage","note":"与えた餌の量でカーストが決まる","w":14,"h":12,"palette":{"a":"#fffaea","b":"#cdbd96","c":"#eee3c4","d":"#cbbd98","e":"#9a6a2c","f":"#0c0a10"},"frames":[["......ffff....","....ffaaaaff..","...fabccbcaaf.","..fabccbddccaf",".fabcccdffdccf",".fabcccf..fedf","fabccccf...ff.","fdbccccf......",".fdbcccafff...","..fdbccbaadf..","...fddddddf...","....ffffff...."],["......ffff....","....ffaaaaff..","...fabccbcaaf.","..fabccbdcccf.",".fabcccdfccdf.",".fabcccffdef..","fabccccf.ff...","fdbccccf......",".fdbcccafff...","..fdbccbaadf..","...fddddddf...","....ffffff...."]]},"pupa":{"ja":"裸蛹","group":"stage","note":"ヒアリなどは繭を作らない","w":18,"h":8,"palette":{"a":"#fbf2d4","b":"#8a6a3a","c":"#b09c6c","d":"#bca878","e":"#e4d4a8","f":"#0c0a10","g":"#9c865a"},"frames":[["..fffff..ffff.....",".faaaaaffaaaafff..","faeeeeeafaeeefaaf.","faeeeeeeddeedfabcf","faeeeeedffddfdeecf","fddeeedf.ggg.fddcf",".ffdddf....gg.ffc.","...fff.......ggg.."]]},"cocoon":{"ja":"繭","group":"stage","note":"クロオオアリの蛹は繭の中","w":11,"h":7,"palette":{"a":"#e8cfa0","b":"#c6a272","c":"#9c7a4c","d":"#5a3a1c","e":"#0c0a10"},"frames":[["..eeeeeee..",".eaaaaaaae.","eabcbbcbbae","edbbbbbbbbe","edbbbbbbbce",".eccccccce.","..eeeeeee.."]]},"t_queen":{"ja":"シロアリの女王","group":"termite","note":"腹がふくらみ毎日大量に産卵","w":35,"h":11,"palette":{"a":"#8a6a42","b":"#5e4428","c":"#e0c080","d":"#3c2a1a","e":"#fffaea","f":"#a5805a","g":"#ece0c0","h":"#b8a47c","i":"#0c0a10","j":"#c8a878"},"frames":[[".......iiiiiiiiiiiii..............j","....iiieeeffeffeffeeiii......ii.jb.","...ieeeffgffgffgffgffeei.aaiiaab...","..iegggggggggggggggggggeiiaaabcai..",".iegggggggggggggggggggggeabbbbbdi..","ihggggggggggggggggggggggghdddddi...",".ihggggggggggggggggggggghiiiiii....","..ihgggggggggggggggggggii.i..ii....","...ihhhffgffgffgffgffhii.i.....i...","....iiihhhffhffhffhhiii..i.....i...",".......iiiiiiiiiiiii..............."],[".......iiiiiiiiiiiii..............j","....iiieeeffeffeffeeiii......ii.jb.","...ieeeffgffgffgffgffeei.aaiiaab...","..iegggggggggggggggggggeiiaaabcai..",".iegggggggggggggggggggggeabbbbbdi..","ihggggggggggggggggggggggghdddddi...",".ihggggggggggggggggggggghiiiiii....","..ihggggggggggggggggggghii...ii....","...ihhhffgffgffgffgffhhii....i.....","....iiihhhffhffhffhhiiiii....i.....",".......iiiiiiiiiiiii..............."]]},"t_king":{"ja":"シロアリの王","group":"termite","note":"女王と一生つがいで暮らす","w":23,"h":11,"palette":{"a":"#8a6a42","b":"#5e4428","c":"#e0c080","d":"#3c2a1a","e":"#0c0a10","f":"#c8a878"},"frames":[[".....................ff","...................ff..","......e........eeef....","..eeeeaeeeeaaeeaaae....",".eadadbdadaaaaabbcae...","eabdbdbdbdbbbbbbbbbe...","edbdbdbdbdbbddddddde...",".eddbdbdbdddeeeeeee....","..eedddddeeeee.........","....eeeeeee.e.ee.......","........e..e....e......"],[".....................ff","...................ff..","......e........eeef....","..eeeeaeeeeaaeeaaae....",".eadadbdadaaaaabbcae...","eabdbdbdbdbbbbbbbbbe...","edbdbdbdbdbbddddddde...",".eddbdbdbdddeeeeeee....","..eedddddeeeee.........","....eeeee.ee..ee.......",".........ee...e........"]]},"t_worker":{"ja":"シロアリの働き蟻","group":"termite","note":"木を食べ仲間に分け与える","w":23,"h":11,"palette":{"a":"#f6dca4","b":"#dcb878","c":"#b08850","d":"#fffbea","e":"#c9b48c","f":"#ecdfc0","g":"#0c0a10","h":"#6a4a2c","i":"#c8a878"},"frames":[[".....................ih","...................ih..","......g........gggh....","..ggggdggggggggaaag....",".gdedefededdddabbbag...","gdfefefefeffffbbbbbg...","gefefefefeffeeeccccg...",".geefefefeeeggggggg....","..ggeeeeegghhh.........","....ggggghh.h.hh.......","........h..h....h......"],[".....................ih","...................ih..","......g........gggh....","..ggggdggggggggaaag....",".gdedefededdddabbbag...","gdfefefefeffffbbbbbg...","gefefefefeffeeeccccg...",".geefefefeeeggggggg....","..ggeeeeegghhh.........","....ggggg.hh..hh.......",".........hh...h........"]]},"t_soldier":{"ja":"大顎兵蟻","group":"termite","note":"巨大な大顎で蟻道を守る","w":27,"h":11,"palette":{"a":"#eeb054","b":"#c27a28","c":"#0c0a10","d":"#3a2210","e":"#8e4f16","f":"#fffbea","g":"#c9b48c","h":"#ecdfc0","i":"#6a4a2c","j":"#c8a878"},"frames":[["......................ji...","....................ji.....","......c..........ccic......","..ccccfccccccccccaaaacc....",".cfgfghgfgfffffaabbbbacccc.","cfhghghghghhhhhbbbbbbbdd..c","cghghghghghhggggeeeeeec.dd.",".cgghghghgggcccccccccc.....","..ccgggggcciii.............","....cccccii.i.ii...........","........i..i....i.........."],["......................ji...","....................ji.....","......c..........ccic......","..ccccfccccccccccaaaacc....",".cfgfghgfgfffffaabbbbacccc.","cfhghghghghhhhhbbbbbbbdd..c","cghghghghghhggggeeeeeec.dd.",".cgghghghgggcccccccccc.....","..ccgggggcciii.............","....ccccc.ii..ii...........",".........ii...i............"]]},"t_nasute":{"ja":"テング兵蟻","group":"termite","note":"鼻先から粘着液を吹きかける","w":25,"h":11,"palette":{"a":"#eeb054","b":"#8e4f16","c":"#c27a28","d":"#fffbea","e":"#c9b48c","f":"#ecdfc0","g":"#0c0a10","h":"#f4ecc4","i":"#6a4a2c","j":"#c8a878"},"frames":[["....................j....","..................ji.....","......g.........giggggg..","..ggggdgggggggggaaaaaaah.",".gdedefededddddacbcccbbbg","gdfefefefefffffccccbbggg.","gefefefefeffeeebbbbgg....",".geefefefeeeggggggg......","..ggeeeeeggiii...........","....gggggii.i.ii.........","........i..i....i........"],["....................j....","..................ji.....","......g.........giggggg..","..ggggdgggggggggaaaaaaah.",".gdedefededddddacbcccbbbg","gdfefefefefffffccccbbggg.","gefefefefeffeeebbbbgg....",".geefefefeeeggggggg......","..ggeeeeeggiii...........","....ggggg.ii..ii.........",".........ii...i.........."]]},"t_nymph":{"ja":"シロアリの幼虫（ニンフ）","group":"termite","note":"蛹を経ずに成虫へ。カーストを変更できる","w":21,"h":11,"palette":{"a":"#f6dca4","b":"#dcb878","c":"#b08850","d":"#fffbea","e":"#c9b48c","f":"#ecdfc0","g":"#0c0a10","h":"#6a4a2c","i":"#c8a878"},"frames":[["...................ih",".................ih..","..............ggh....","..ggggggddggggaag....",".gddedeegddddabbag...","gdefefefeffffbbbcg...","geefefefeefeecccgg...",".geeeeeeggeggggg.....","..gggggg..hhh........","........hh.h.hh......",".......h..h....h....."],["...................ih",".................ih..","..............ggh....","..ggggggddggggaag....",".gddedeegddddabbag...","gdefefefeffffbbbcg...","geefefefeefeecccgg...",".geeeeeeggeggggg.....","..gggggg..hhh........",".........hh..hh......","........hh...h......."]]},"t_alate":{"ja":"シロアリの有翅虫","group":"termite","note":"4枚の同じ長さの翅で飛ぶ","w":28,"h":11,"palette":{"a":"#8a6a42","b":"#5e4428","c":"#e0c080","d":"#3c2a1a","e":"#d6ecffb4","f":"#7d9cbcff","g":"#0c0a10","h":"#c8a878"},"frames":[["..........................hh","........................hh..","...........g...eee..gggh....","eeeeeeeeeeffffffffggaaag....","efffffffffeeeeeeeeaabbcag...","eeeeeeeeebdbdbdbbbbbbbbbg...",".....gdbdbdbdbdbbdddddddg...","......gddbdbdbdddggggggg....",".......ggdddddggggg.........",".........ggggggg.g.gg.......",".............g..g....g......"],["..........................hh","........................hh..","...........g...eee..gggh....","eeeeeeeeeeffffffffggaaag....","efffffffffeeeeeeeeaabbcag...","eeeeeeeeebdbdbdbbbbbbbbbg...",".....gdbdbdbdbdbbdddddddg...","......gddbdbdbdddggggggg....",".......ggdddddggggg.........",".........ggggg.gg..gg.......","..............gg...g........"]]},"aphid":{"ja":"アブラムシ","group":"prey","note":"守ると甘露（糖）を出し続ける","w":12,"h":8,"palette":{"a":"#c0ec7a","b":"#7cc040","c":"#4a1410","d":"#4f8a2a","e":"#2a4e18","f":"#0c0a10"},"frames":[[".e.fffff...e","..eaaaaaffe.",".fabbbbbaae.","fabbbbbbbcaf","fdbbbbbbbbdf",".fddddddddf.","..fefefeff..","..e..e..e..."]]},"caterpillar":{"ja":"イモムシ","group":"prey","note":"タンパク質が豊富。動きは遅い","w":24,"h":7,"palette":{"a":"#a8dc6a","b":"#6cb03a","c":"#2a4e18","d":"#3e7a26","e":"#a87a44","f":"#f4ecc4","g":"#7a5028","h":"#0c0a10","i":"#4a2e14"},"frames":[["...hhhhhhhhhhhhhhh......","..haaaaaaaaaaaaaaahhhh..",".habcbbcbbcbbcbbcbdeeeh.","habfcbfcbfcbfcbfcbdggheh","hdbbcbbcbbcbbcbbcbdggghh",".hddddddddddddddddhiiih.","..hchhchhchhhhhchc.hch.."]]},"cricket":{"ja":"コオロギ","group":"prey","note":"跳ねて逃げる。脚力が必要","w":31,"h":14,"palette":{"a":"#8a5a2a","b":"#c08848","c":"#0c0a10","d":"#64421e","e":"#241608","f":"#3e2812","g":"#8a5c34","h":"#3a2414","i":"#5e3c20","j":"#e8d070","k":"#b07e48","l":"#86582e"},"frames":[["..........................hhh..","........................hh.....",".......................h..ccccc","......................h.cc.....","....ccccccccccccccc.cchc.......","...cdcaddddddddekkkcghc........","...cdcbaaaaffffelllgijgc.......","cc.ccibbaabaaailllhiiiihc......","..ccciiibbaaabaallliiiic.......","...chhiiiiibbbbbaiihhhhc.......","...ccchhhhhhhaaaccccccc........","..c...cccccccccc....c..........","..c............c....c..........","..............c......cc........"]]},"fly_dead":{"ja":"ハエの死骸","group":"prey","note":"手軽なタンパク源","w":17,"h":9,"palette":{"a":"#e04a3a","b":"#a01c14","c":"#5a0c08","d":"#626872","e":"#3c4048","f":"#d6ecffb4","g":"#7a7e88","h":"#45484f","i":"#2a2c32","j":"#9aa0aa","k":"#0c0a10"},"frames":[["fffff............","ffffffffffkk.kk..","ffffffffffggkaak.",".kjejejghhhhabbak","kjdededhhhhhdbbck","kedededdiiiiebck.",".keeeeeekkkkkek..","..kkkkkk..k.kk...","......k...k...k.."]]},"earthworm":{"ja":"ミミズ","group":"prey","note":"雨の後に地表へ。暴れて振りほどく","w":26,"h":6,"palette":{"a":"#f0a8a6","b":"#cc7a7c","c":"#9a5258","d":"#9a4a50","e":"#b45a64","f":"#0c0a10"},"frames":[["..ffffffffffffffffffffff..",".faaaaaaaaaaaaaaaaaaaaaaf.","fabcbbcbbcbbcbdeeeebcbbcaf","fdbbbbbbbbbbbbdeeeebbbbbdf",".fddddddddddddddddddddddf.","..ffffffffffffffffffffff.."]]},"grub":{"ja":"甲虫の幼虫","group":"prey","note":"土の中に眠る脂質のかたまり","w":15,"h":11,"palette":{"a":"#fffbee","b":"#c8bc9c","c":"#e09040","d":"#c4b48c","e":"#ece4cc","f":"#b0601a","g":"#0c0a10","h":"#7a3c0c"},"frames":[["......gggggg...","....ggaaabccg..","...gadedebffcg.","..gadeedbbffghg",".gadeebggghhhg.",".gadeeg...ggg..","gbdeeeg........",".gbdeeagggg....","..gbdedadaag...","...gbbbbbbbg...","....gggggfgf..."]]},"seed":{"ja":"種子","group":"prey","note":"白い部分（エライオソーム）が脂質","w":11,"h":6,"palette":{"a":"#b88a50","b":"#8a6030","c":"#5a3a1a","d":"#ffffff","e":"#d8c890","f":"#0c0a10"},"frames":[["...fffff...","..faaaaaff.",".fabbbbbcdf","fcbbbbbbcef",".fcccccccf.","..fffffff.."]]},"berry":{"ja":"落ちた果実","group":"prey","note":"糖の宝庫。3日で腐る","w":11,"h":10,"palette":{"a":"#a8dc6a","b":"#ff6a4a","c":"#3e7a26","d":"#d02a1e","e":"#8a1410","f":"#0c0a10"},"frames":[[".....ff....","...ffaaf...","..fbbcdbf..",".fbdddddbf.","fbdddddddbf","fbddddddddf","fedddddddef",".fedddddef.","..feeeeef..","...fffff..."]]},"ladybug":{"ja":"テントウムシ","group":"prey","note":"毒素。牧場を荒らす天敵でもある","w":15,"h":8,"palette":{"a":"#ff6a4a","b":"#0c0a10","c":"#d02a1e","d":"#8a1410","e":"#4a4856","f":"#1c1a22","g":"#f4f0e8"},"frames":[[".....bbbb......","...bbaaaabb....","..baabcccbabb..",".babcccbccdeeb.","baccccbcccbffeb","bdcbcccccgdgbbb",".bdddddddddbbb.","..bbbbbbbbbb..."]]},"pillbug":{"ja":"ダンゴムシ","group":"prey","note":"キチンとミネラル。丸まって守る","w":16,"h":7,"palette":{"a":"#9aa0aa","b":"#3c4048","c":"#626872","d":"#0c0a10"},"frames":[[".....dddddd.....","...ddabababdd...","..dabcbcbcbabd..",".dabcbcbcbcbcbd.","dabcbcbcbcbcbcad","dbbbbbbbbbbbbbbd",".dddddddddddddd."]]},"cicada":{"ja":"セミ","group":"prey","note":"夏の終わりの大物。奪い合いになる","w":25,"h":11,"palette":{"a":"#d8584a","b":"#8a2016","c":"#4a0c08","d":"#56705c","e":"#16201a","f":"#2c3c30","g":"#0c0a10","h":"#7d9cbcff","i":"#d6ecffb4"},"frames":[[".................g.......","....iiiiiihiiihhhhgg.....","....iihhhhhhhhiiiiddgggg.","..hhhhhhiihhiiiiiiffdaaag","..iihhiihhiiiiiiiifefbbbg",".ihhiihhiiiiiiiiffffffcfg","ihiihhiiiiiiiiffffeefffgg","iiiiiiiiiiiefefeeeggeeeg.","....ggeeeeeeeeegggg.ggg..","......ggggggggg...g..gg..","............g....g.....g."]]},"leaf":{"ja":"葉","group":"prey","note":"ハキリアリの菌園の材料","w":12,"h":8,"palette":{"a":"#a8dc6a","b":"#6cb03a","c":"#3e7a26","d":"#0c0a10"},"frames":[["........dd..",".....dddaad.","...ddaaaabd.","..daababbbad",".dababbbbccd","dcaabbbccdd.",".dcccccdd...","..ddddd....."]]},"wood":{"ja":"倒木","group":"prey","note":"シロアリの食料（セルロース）","w":19,"h":7,"palette":{"a":"#946838","b":"#6e4a26","c":"#3e2810","d":"#4a3018","e":"#e8c890","f":"#c8a06a","g":"#a07a46","h":"#0c0a10"},"frames":[["..hhhhhhhhhhhhhhh..",".haaaaaaaaaaaaaaah.","habccbbbbcccbbbbdeh","habbbbccbbbbbccbdfh","hdbcccbbbbbcbbbbdgh",".hdddddddddddddddh.","..hhhhhhhhhhhhhhh.."]]},"flower":{"ja":"花の蜜","group":"prey","note":"春と夏の糖の源","w":11,"h":12,"palette":{"a":"#ffd0e4","b":"#f09ac0","c":"#c06a90","d":"#f0c030","e":"#6cb03a","f":"#a8dc6a","g":"#3e7a26","h":"#0c0a10"},"frames":[["...hh.hh...","..haahaah..",".habbabbah.","hcbcdddbbch",".hbcdddbbh.","hcbbcccbbh.",".hcchehcch.","..hhhfhhh..","...hgehh...","....hehgh..","....hghh...",".....h....."]]},"jumping_spider":{"ja":"ハエトリグモ","group":"enemy","note":"単独のアリに飛びかかる","w":23,"h":11,"palette":{"a":"#9ad0e8","b":"#1a3a4a","c":"#ffffff","d":"#2a5a74","e":"#5a5464","f":"#26222c","g":"#121016","h":"#3a3442","i":"#0c0a10","j":"#e8e4dc"},"frames":[[".............i.........","..iiiiii..iiieiii......",".ieeeeeeiieeafeeai.....","iejjjjjjeieffffbcai....","iefffffffgffffffdbi....","ijffffjffifffffffi.....","igjjffffgifggfghiihh...",".iggggggffifigfii.iii..","..iiiiif..f..i.ff...hi.",".....ff..f.......f...i.","....f....f.......f...hi"]]},"antlion":{"ja":"アリジゴク","group":"enemy","note":"すり鉢の罠の底で待つ","w":26,"h":11,"palette":{"a":"#a8946a","b":"#7a6a4a","c":"#0c0a10","d":"#5a4a30","e":"#2a1c0c","f":"#d0bc90","g":"#6a5a3a","h":"#3a2a14"},"frames":[["......................hh..","....ccccccc..........h..hh","...cffgffffc.ccc.cc.h.h...","..cgaaaaagafcfffcaah......",".cfaaaaaaaaafaaaabcaceeee.","cfaaaaaaaaagbaaadbbee..e.e","cbaagaaagaaaaaaacddc......",".cbaaaaaaaaabbbdccc.......","..cbagaaaaadcdccd.........","...cbbbbbbdcd...d.........","....cccccdc.d............."]]},"centipede":{"ja":"ムカデ","group":"enemy","note":"巣に侵入して幼虫を食べる強敵","w":39,"h":6,"palette":{"a":"#a84a24","b":"#4a1a0c","c":"#f0943a","d":"#3a1408","e":"#7a2c14","f":"#c8601a","g":"#8a3a0c","h":"#0c0a10","i":"#e8a040"},"frames":[[".ihhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhdd.",".haaaaaaaaaaaaaaaaaaaaaaaaaaaaaabcccdh.","hbedeeedeeedeeedeeedeeedeeedeeedbffffgh",".hbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbggggd.","..ihihihihihihihihihihihihihihihihihi..",".i.i.i.i.i.i.i.i.i.i.i.i.i.i.i.i.i....."]]},"lizard":{"ja":"トカゲ","group":"enemy","note":"地上のボス。行列を丸ごと食べる","w":42,"h":9,"palette":{"a":"#8aa04a","b":"#2a3412","c":"#e8d070","d":"#5e7030","e":"#3a4a1e","f":"#0c0a10"},"frames":[["...................fffffffffff...fffff....",".............ffffbfabaabaabaabfffaaaaaff..","........fffffaaaaaadddddddddddabbbbbbcbbf.","...fffffaaaaadddddddddddddddddddddddddddaf",".ffaaaaadddddddddedddddddddddddeedddddbbbf","feeeeeeeeeeeeeeeefeeeeeedeeeeeeffeeebbfff.",".ffffffffffffffffeffffffeffffef..fffff....","..............eee.......f.....eee.........","...............e...............e.........."]]},"frog":{"ja":"カエル","group":"enemy","note":"雨の夜に現れ舌で捕らえる","w":21,"h":15,"palette":{"a":"#f4f4e8","b":"#86c254","c":"#0c0a10","d":"#4e8a2e","e":"#2e5a1e","f":"#24481a","g":"#3e7228","h":"#6aa644","i":"#1e3a12","j":"#a8a46a","k":"#d4d09a"},"frames":[["..............c......",".............cac.....","............cbccc....","......ccccc.cbddccc..","....ccbbbbbcbddebbbc.","..ccbbdedddbdddddddc.",".cbbeddddddedddiiiiec",".cbddddddeddiiiddddc.","cbffffffddddddddeeec.","cfgeggggfddddddeccc..","chggggggfjjjjjgc.....","cfggggggfkkkkkjg.....",".cgggggfkkkkjjcggg...",".cffffffffffcc.......","..cccccccccc........."]]},"phorid":{"ja":"ノミバエ","group":"enemy","note":"アリに卵を産み付ける寄生バエ","w":9,"h":7,"palette":{"a":"#eef8ff","b":"#9ab0c0","c":"#7a6430","d":"#a8904a","e":"#4a3a1a","f":"#ff6a4a","g":"#8a1410","h":"#0c0a10"},"frames":[["...hh....","..haah...",".habcdhh.","heccccefh",".heeeeegh","..hhhhhh.",".h..h..h."]]},"ant_cricket":{"ja":"アリヅカコオロギ","group":"enemy","note":"巣に住み着き食料を盗む居候","w":14,"h":8,"palette":{"a":"#b88a50","b":"#8a6030","c":"#5a3a1e","d":"#0c0a10"},"frames":[["....dddddd....","..ddaaaaaaddd.",".daabbbbbbcdd.","ddbbbbbbbbcbcd",".dccccccccdcd.","..dddddddddd..","...cc.d..d....","..c.........d."]]},"lycaenid":{"ja":"クロシジミの幼虫","group":"enemy","note":"蜜をくれるが実は幼虫を食べる","w":16,"h":6,"palette":{"a":"#e8c88a","b":"#8a6a3a","c":"#c09a5a","d":"#8a6a42","e":"#3a2a14","f":"#f4e8a0","g":"#0c0a10","h":"#5a4428"},"frames":[["...gggggggggg...","..gaaaaaaaaaagg.",".gabccbccbccbbdg","gbcccccccccccbeg",".gbbbfbbbbbbbeg.","..ghghghghghgg.."]]},"bird":{"ja":"スズメ","group":"enemy","note":"影が落ちたら地上から逃げろ","w":31,"h":17,"palette":{"a":"#b8a890","b":"#ddd0b8","c":"#2a2420","d":"#141010","e":"#5a3a20","f":"#a87448","g":"#7a4e2c","h":"#0c0a10","i":"#4a2e1a","j":"#94683e","k":"#3a2414","l":"#6a4628","m":"#2a180c","n":"#6a5a4a","o":"#5a3c22","p":"#7a5634","q":"#6e6660"},"frames":[["......................hhh......","....................eeeeeeh....","..h................hffgggffh...",".hphhh.........hhh.hfggghgghh..","hkoppphhh.hhhhhfffhhfgggggiqqh.",".hkkooppphjjjjjkkkkfgggaaaaccch","..hhkkkoojlmllmllmlkgggbbaahhh.","....hhhkkllllllllllkggggchh....",".......hhlllmllmlllkaagdcdh....","........hklllllllllkbbahdh.....",".........hklllllllkbbbbhh......","..........higgbbbbbbbbah.......","...........hiiibbbbaaah........","............hhhininhhh.........","...............hnhn............","................n.n............","..............nn...nn.........."]]},"tile_soil":{"ja":"土","group":"tile","note":"8×8px のタイル。敷き詰めて地形を作る","w":8,"h":8,"palette":{"a":"#7d5838","b":"#6b4a2e","c":"#5a3c24"},"frames":[["abbcbbbb","aabbbabb","cbbaabbb","cbacbbcc","cbcabbbc","bbacbbbb","bbcbbbbb","acbbabbb"]]},"tile_clay":{"ja":"粘土","group":"tile","note":"8×8px のタイル。敷き詰めて地形を作る","w":8,"h":8,"palette":{"a":"#8a5034","b":"#9c5e3e","c":"#74422a"},"frames":[["aabbaaac","aaabaaaa","aaacbbac","aaaacbcb","aaabaaaa","aaaaabaa","aaaaaaaa","aaaaaacc"]]},"tile_sand":{"ja":"砂","group":"tile","note":"8×8px のタイル。敷き詰めて地形を作る","w":8,"h":8,"palette":{"a":"#a8875a","b":"#c4a06a","c":"#d8b884","d":"#e8d0a0"},"frames":[["ababbccb","aabbbbbc","bbbbbcbb","acbbbbbb","dbbbbcca","bbbabdab","bbbbbbbc","bbbbbabb"]]},"tile_stone":{"ja":"石（掘れない）","group":"tile","note":"8×8px のタイル。敷き詰めて地形を作る","w":8,"h":8,"palette":{"a":"#6b4a2e","b":"#a8acb4","c":"#8a8e96","d":"#5a5e66","e":"#6a6e76","f":"#7a7e86","g":"#4a4e56","h":"#3c4048"},"frames":[["abbbbbba","cdedffdg","ceefdeeg","cfeeefeg","ceedeeeg","ceeefdeg","cedeeeeg","ahhhhhha"]]},"tile_root":{"ja":"木の根","group":"tile","note":"8×8px のタイル。敷き詰めて地形を作る","w":8,"h":8,"palette":{"a":"#6b4a2e","b":"#7d5838","c":"#5a3c24","d":"#a07848","e":"#6e4e2c"},"frames":[["aaaaaaba","aaabacaa","bccaabad","ddbacdde","eedddeea","aceedbca","bacceaca","ababaaba"]]},"tile_tunnel":{"ja":"掘った通路","group":"tile","note":"8×8px のタイル。敷き詰めて地形を作る","w":8,"h":8,"palette":{"a":"#2a1c12","b":"#22160e","c":"#33241a"},"frames":[["aaabcaaa","aabaaaaa","caabaaab","caaaccab","aabaaaaa","aaaacaab","acaacabc","acbaacac"]]},"tile_grass":{"ja":"地表の草","group":"tile","note":"8×8px のタイル。敷き詰めて地形を作る","w":8,"h":8,"palette":{"a":"#d0e8a0","b":"#8ccc54","c":"#5c9c34","d":"#3e7226","e":"#6b4a2e","f":"#7d5838","g":"#5a3c24"},"frames":[["abcbbcab","ccdccccc","cdecdddd","dfgdgeee","effgeege","egeegeee","egefeefe","feeeegee"]]},"tile_mound":{"ja":"蟻塚の土","group":"tile","note":"8×8px のタイル。敷き詰めて地形を作る","w":8,"h":8,"palette":{"a":"#b08a60","b":"#9a7650","c":"#c8a478","d":"#806040"},"frames":[["ababaaba","bcccabaa","addbdadb","abdbdbcb","bbaabcab","bbbddbab","abbbbcaa","bcabcbaa"]]},"tile_water":{"ja":"水脈・浸水","group":"tile","note":"8×8px のタイル。敷き詰めて地形を作る","w":8,"h":8,"palette":{"a":"#3a7ab0","b":"#4a8cc4","c":"#2e6a9c","d":"#bfe4f4"},"frames":[["aababaab","aabaaaab","cddaaaaa","bcaaabcc","cabaabaa","baabadaa","cbbabbaa","aaababaa"]]},"tile_fungus":{"ja":"菌園","group":"tile","note":"8×8px のタイル。敷き詰めて地形を作る","w":8,"h":8,"palette":{"a":"#e6dccb","b":"#cfc4b0","c":"#f4ecdc","d":"#a8a090"},"frames":[["abacaaac","abdaacaa","bbdadaca","aaacccab","babaacaa","ccbcaaad","acabadac","caaadcba"]]}}</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const DATA = JSON.parse($('sprite-data').textContent);
+const hex = h => { h = h.replace('#', ''); return [0, 2, 4, 6].map(i => i < h.length ? parseInt(h.slice(i, i + 2), 16) : 255); };
+function render(s) {
+  return s.frames.map(rows => {
+    const c = document.createElement('canvas'); c.width = s.w; c.height = s.h;
+    const g = c.getContext('2d'), id = g.createImageData(s.w, s.h);
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const ch = r[x]; if (ch === '.') continue; const [R, G, B, A] = hex(s.palette[ch]); const o = (y * s.w + x) * 4; id.data[o] = R; id.data[o + 1] = G; id.data[o + 2] = B; id.data[o + 3] = A; } });
+    g.putImageData(id, 0, 0); return c;
+  });
+}
+const IMG = {}; for (const k in DATA) IMG[k] = render(DATA[k]);
+function rgb2hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0; if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = (mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60; } return [h, s, l]; }
+function hsl2hex(h, s, l) { const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return '#' + [f(0), f(8), f(4)].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join(''); }
+function tint(src, key, hue, sat) {
+  if (DATA[key]) return key;
+  const s = DATA[src], pal = {};
+  for (const [k, v] of Object.entries(s.palette)) { const [r, g, b] = hex(v), l = rgb2hsl(r, g, b)[2]; pal[k] = l < .07 ? v : hsl2hex(hue, sat, Math.min(.72, .1 + l * 1.3)); }
+  DATA[key] = {...s, palette: pal}; IMG[key] = render(DATA[key]); return key;
+}
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), pick = a => a[Math.floor(Math.random() * a.length)];
+const hsh = (x, y) => { let h = x * 374761393 + y * 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// ------------------------------------------------------------ rules
+const COLS = 76, ROWS = 42, CS = 16, SURF = 9, DAY = 30, N = COLS * ROWS;
+const SKY = 0, GRASS = 1, DIRT = 2, CLAY = 3, SAND = 4, STONE = 5, ROOT = 6, TUN = 7, VEIN = 8;
+const HARD = {[GRASS]: 2, [DIRT]: 2.4, [CLAY]: 5, [SAND]: 1.2};
+const FOOD = 1, NURS = 2, FUNG = 3, QUEEN = 4;
+const SEASONS = ['春', '夏', '秋', '冬'];
+const FK = [['S', '糖', '#f0a020'], ['P', 'タンパク', '#c8442a'], ['F', '脂質', '#e8c060'], ['C', 'キチン', '#7a8a9a']];
+const CA = {
+  minor: {ja: '小型働きアリ', s: '小型', hp: 6, atk: 1, spd: 30, dig: 1.25, nurse: 1.3, cost: {P: 1}, feeds: 2, spr: 'worker_minor'},
+  worker: {ja: '中型働きアリ', s: '中型', hp: 10, atk: 2, spd: 32, dig: 1, nurse: 1, cost: {P: 1.5}, feeds: 3, spr: 'worker'},
+  soldier: {ja: '兵隊アリ', s: '兵隊', hp: 24, atk: 6, spd: 24, dig: 1.3, nurse: .5, cost: {P: 2, F: .5}, feeds: 4, spr: 'soldier'},
+  scout: {ja: '偵察アリ', s: '偵察', hp: 8, atk: 1.5, spd: 46, dig: .6, nurse: .6, cost: {P: 1, F: 1}, feeds: 3, spr: 'scout'},
+  replete: {ja: '貯蜜アリ', s: '貯蜜', hp: 10, atk: 0, spd: 12, dig: 0, nurse: 0, cost: {S: 2, P: .5}, feeds: 4, spr: 'replete'},
+  door: {ja: '門番アリ', s: '門番', hp: 30, atk: 3, spd: 22, dig: .8, nurse: .4, cost: {P: 1.5, C: 1}, feeds: 4, spr: 'doorkeeper'},
+  nasute: {ja: 'テング兵蟻', s: 'テング兵', hp: 12, atk: 2.5, spd: 26, dig: .5, nurse: .4, cost: {S: 1.5, P: 1}, feeds: 3, spr: 't_nasute', range: 44},
+};
+const SPECIES = {
+  kuro: {ja: 'クロオオアリ', q: 'q_kuro', feat: 'バランス型・初心者向け。全6カーストを育てられる。', lay: 1, hp: 1, atk: 1, eat: 1, nurse: 1, cocoon: 1, start: 5},
+  fire: {ja: 'ヒアリ', q: 'q_fire', hue: [12, .62], own: {minor: 'w_fire', worker: 'w_fire'}, feat: '産卵2倍の物量型。体は弱いが毒針で攻撃が高い。', lay: 2, hp: .7, atk: 1.25, eat: .9, nurse: 1, cocoon: 0, start: 7},
+  leaf: {ja: 'ハキリアリ', q: 'q_leaf', hue: [22, .62], own: {soldier: 's_leaf'}, leaf: 1, feat: '葉を運び「菌園」で食料に変える農夫。葉は地上に豊富。', lay: 1.2, hp: 1, atk: 1, eat: 1.1, nurse: 1, cocoon: 0, start: 6},
+  army: {ja: 'グンタイアリ', q: 'q_army', hue: [26, .62], own: {soldier: 's_army'}, burst: 1, feat: '5日ごとに卵をまとめて産む。攻撃は高いが大食い。', lay: 0, hp: 1.1, atk: 1.4, eat: 1.4, nurse: 1, cocoon: 1, start: 8},
+  honey: {ja: 'ミツツボアリ', q: 'q_honey', hue: [32, .45], own: {worker: 'w_honey', minor: 'w_honey'}, repl: 2, feat: '貯蜜アリの貯蔵量が2倍。少食で冬に強い。', lay: 1, hp: 1, atk: .9, eat: .7, nurse: 1, cocoon: 1, start: 5},
+  trap: {ja: 'アギトアリ', q: 'q_trap', hue: [25, .45], own: {worker: 'w_trap', minor: 'w_trap'}, feat: '一撃の大顎で攻撃2倍。産卵は遅い精鋭型。', lay: .6, hp: 1.15, atk: 2, eat: 1, nurse: 1, cocoon: 0, start: 4},
+  samurai: {ja: 'サムライアリ', q: 'q_samurai', hue: [12, .6], own: {worker: 'w_samurai', soldier: 'w_samurai', minor: 'w_samurai'}, lock: 'pop40', lockTxt: '40匹のコロニーを育てると解放', feat: '攻撃2.2倍の戦士。ただし育児は苦手（効率35%）。', lay: 1, hp: 1.2, atk: 2.2, eat: 1.1, nurse: .35, cocoon: 1, start: 5},
+  termite: {ja: 'シロアリ', q: 't_queen', king: 't_king', own: {worker: 't_worker', minor: 't_worker', soldier: 't_soldier', nasute: 't_nasute'}, castes: ['worker', 'soldier', 'nasute'], wood: 1, noPupa: 1, lock: 'year2', lockTxt: '冬を越えて2年目を迎えると解放', feat: '倒木を食べる。蛹を経ず育つ。テング兵は遠くから粘着液。', lay: 1.3, hp: 1, atk: 1, eat: 1, nurse: 1, start: 6},
+};
+const ITEMS = {
+  fly_dead: {f: {P: 3}, need: 1, w: [2, 3, 2, 0]},
+  seed: {f: {F: 2, S: 1}, need: 1, w: [2, 1, 4, 0]},
+  berry: {f: {S: 7}, need: 2, rot: 3, w: [0, 3, 3, 0]},
+  caterpillar: {f: {P: 8, F: 1}, need: 3, hp: 8, live: 'crawl', w: [3, 2, 1, 0]},
+  cricket: {f: {P: 6, F: 2}, need: 3, hp: 10, live: 'hop', w: [0, 2, 3, 0]},
+  pillbug: {f: {C: 4, P: 1}, need: 2, hp: 8, live: 'roll', w: [2, 1, 2, 0]},
+  ladybug: {f: {P: 3}, tox: 1, need: 2, hp: 8, live: 'lady', w: [2, 2, 1, 0]},
+  earthworm: {f: {P: 7}, need: 3, hp: 12, live: 'thrash', w: [0, 0, 0, 0]},
+  cicada: {f: {P: 14, F: 4}, need: 6, w: [0, 0, 0, 0]},
+  grub: {f: {F: 6, P: 2}, need: 2},
+  leaf: {f: {L: 4}, need: 1, only: 'leaf', w: [0, 0, 0, 0]},
+  wood: {f: {S: 5, P: 1}, need: 2, only: 'wood', w: [0, 0, 0, 0]},
+  centipede: {f: {P: 15, F: 3}, need: 5}, lizard: {f: {P: 30, F: 10}, need: 10}, frog: {f: {P: 12, F: 3}, need: 6},
+  jumping_spider: {f: {P: 5}, need: 2}, antlion: {f: {P: 5, F: 1}, need: 2}, ant_cricket: {f: {P: 2}, need: 1},
+};
+const NOTE = k => DATA[k] ? DATA[k].note : '';
+
+// ------------------------------------------------------------ canvas & state
+const cv = $('cv'), X = cv.getContext('2d');
+const TC = document.createElement('canvas'); TC.width = COLS * CS; TC.height = ROWS * CS; const TG = TC.getContext('2d');
+let G = null, speed = 1, zl = 2, tool = 'look', sel = null;
+const T = new Uint8Array(N), R = new Uint8Array(N), D = new Uint8Array(N), P = new Float32Array(N), W = new Float32Array(N), GR = new Uint8Array(N);
+let unlock = {}; try { unlock = JSON.parse(localStorage.getItem('antKingdomUnlock') || '{}'); } catch (e) {}
+const saveUnlock = () => { try { localStorage.setItem('antKingdomUnlock', JSON.stringify(unlock)); } catch (e) {} };
+
+const cx = c => c % COLS, cy = c => (c / COLS) | 0, id = (x, y) => y * COLS + x;
+const walk = c => c >= 0 && c < N && (cy(c) === SURF - 1 || T[c] === TUN);
+const solid = c => c >= 0 && c < N && T[c] !== TUN && T[c] !== SKY;
+const ctrX = c => cx(c) * CS + 8, ctrY = c => cy(c) * CS + 8;
+const onSurf = a => cy(a.c) === SURF - 1;
+const near = (c, e) => Math.abs(cx(c) - cx(e)) + Math.abs(cy(c) - cy(e)) <= 1;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// BFS over walkable cells
+const prev = new Int32Array(N), seen = new Uint32Array(N), Q = new Int32Array(N); let stamp = 0;
+function bfs(from, goal, max = N) {
+  if (from < 0) return null;
+  stamp++; let h = 0, t = 0; Q[t++] = from; seen[from] = stamp;
+  while (h < t && h < max) {
+    const c = Q[h++];
+    if (goal(c)) { const p = []; let k = c; while (k !== from) { p.push(k); k = prev[k]; } return p.reverse(); }
+    const x = c % COLS;
+    const ns = [x > 0 ? c - 1 : -1, x < COLS - 1 ? c + 1 : -1, c - COLS, c + COLS];
+    for (const n of ns) { if (n < 0 || n >= N || seen[n] === stamp || !walk(n)) continue; seen[n] = stamp; prev[n] = c; Q[t++] = n; }
+  }
+  return null;
+}
+
+// ------------------------------------------------------------ world generation
+function blob(cxp, cyp, rx, ry, t, keep) {
+  for (let y = Math.max(SURF + 1, Math.floor(cyp - ry)); y <= Math.min(ROWS - 1, Math.ceil(cyp + ry)); y++)
+    for (let x = Math.max(0, Math.floor(cxp - rx)); x <= Math.min(COLS - 1, Math.ceil(cxp + rx)); x++)
+      if (((x - cxp) / rx) ** 2 + ((y - cyp) / ry) ** 2 <= 1 + hsh(x, y) * .4 && !keep(x, y)) T[id(x, y)] = t;
+}
+function genWorld() {
+  T.fill(SKY); R.fill(0); D.fill(0); P.fill(0); W.fill(0); GR.fill(0);
+  const ex = Math.floor(COLS / 2); G.ex = ex;
+  for (let y = SURF; y < ROWS; y++) for (let x = 0; x < COLS; x++) T[id(x, y)] = y === SURF ? GRASS : DIRT;
+  const keep = (x, y) => Math.abs(x - ex) < 6 && y < SURF + 9;
+  for (let i = 0; i < 9; i++) blob(rnd(2, COLS - 2), rnd(SURF + 10, ROWS - 3), rnd(3, 7), rnd(1.5, 3), CLAY, keep);
+  for (let i = 0; i < 6; i++) blob(rnd(2, COLS - 2), rnd(SURF + 3, ROWS - 6), rnd(3, 8), rnd(1, 2), SAND, keep);
+  for (let i = 0; i < 9; i++) blob(rnd(2, COLS - 2), rnd(SURF + 6, ROWS - 2), rnd(1.2, 3), rnd(1, 2.2), STONE, keep);
+  for (let i = 0; i < 5; i++) { let x = ri(3, COLS - 4); if (Math.abs(x - ex) < 7) x += 12; let y = SURF + 1; const len = ri(4, 9); for (let k = 0; k < len && y < ROWS; k++) { T[id(Math.max(0, Math.min(COLS - 1, x)), y)] = ROOT; y++; if (Math.random() < .35) x += Math.random() < .5 ? -1 : 1; } }
+  const vy = ROWS - ri(5, 8); for (let x = 0; x < COLS; x++) { const yy = vy + Math.round(Math.sin(x / 7) * 1.5); if (hsh(x, 3) < .8) { T[id(x, yy)] = VEIN; if (hsh(x, 5) < .5) T[id(x, yy + 1)] = VEIN; } }
+  for (let x = 0; x < COLS; x++) T[id(x, ROWS - 1)] = STONE;
+  for (let i = 0; i < 16; i++) { const c = id(ri(1, COLS - 2), ri(SURF + 3, ROWS - 3)); if (T[c] === DIRT || T[c] === SAND) GR[c] = 1; }
+  // starting nest: shaft + queen chamber
+  for (let y = SURF; y <= SURF + 3; y++) T[id(ex, y)] = TUN;
+  for (let y = SURF + 4; y <= SURF + 5; y++) for (let x = ex - 2; x <= ex + 2; x++) { T[id(x, y)] = TUN; R[id(x, y)] = QUEEN; }
+  for (let x = ex + 3; x <= ex + 4; x++) T[id(x, SURF + 5)] = TUN;
+  for (let c = 0; c < N; c++) GR[c] = T[c] === TUN ? 0 : GR[c];
+  terrainChanged(); for (let c = 0; c < N; c++) drawCell(c);
+}
+function terrainChanged() {
+  G.ent = []; G.vein = [];
+  for (let x = 0; x < COLS; x++) if (T[id(x, SURF)] === TUN) G.ent.push(id(x, SURF));
+  for (let c = 0; c < N; c++) if (T[c] === TUN && [c - 1, c + 1, c - COLS, c + COLS].some(n => n >= 0 && n < N && T[n] === VEIN)) G.vein.push(c);
+  G.rooms = {food: 0, nurs: 0, fung: 0};
+  for (let c = 0; c < N; c++) { if (R[c] === FOOD) G.rooms.food++; else if (R[c] === NURS) G.rooms.nurs++; else if (R[c] === FUNG) G.rooms.fung++; }
+}
+function setT(c, t) {
+  T[c] = t; if (t !== TUN) R[c] = 0;
+  for (const n of [c, c - 1, c + 1, c - COLS, c + COLS]) if (n >= 0 && n < N) drawCell(n);
+  terrainChanged();
+}
+const TILE = {[GRASS]: 'tile_soil', [DIRT]: 'tile_soil', [CLAY]: 'tile_clay', [SAND]: 'tile_sand', [STONE]: 'tile_stone', [ROOT]: 'tile_root', [TUN]: 'tile_tunnel', [VEIN]: 'tile_water'};
+function drawCell(c) {
+  const x = cx(c), y = cy(c), px = x * CS, py = y * CS, t = T[c];
+  TG.clearRect(px, py, CS, CS);
+  if (t === SKY) {
+    if (y === SURF - 1 && T[c + COLS] !== TUN) for (let i = 0; i < CS; i++) { const h = 1 + Math.floor(hsh(px + i, 7) * 4); TG.fillStyle = hsh(px + i, 9) > .5 ? '#5c9c34' : '#3e7226'; TG.fillRect(px + i, py + CS - h, 1, h - 1); TG.fillStyle = '#8ccc54'; TG.fillRect(px + i, py + CS - h, 1, 1); }
+    return;
+  }
+  const im = IMG[TILE[t]][0];
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) TG.drawImage(im, px + i * 8, py + j * 8);
+  if (t === GRASS) { TG.drawImage(IMG.tile_grass[0], px, py); TG.drawImage(IMG.tile_grass[0], px + 8, py); }
+  if (t !== TUN && y > SURF + 12) { TG.fillStyle = `rgba(20,10,4,${Math.min(.38, (y - SURF - 12) * .018)})`; TG.fillRect(px, py, CS, CS); }
+  if (t === TUN) {
+    if (R[c] === FUNG) { TG.drawImage(IMG.tile_fungus[0], px, py + 8); TG.drawImage(IMG.tile_fungus[0], px + 8, py + 8); }
+    const tintC = {[FOOD]: 'rgba(240,160,32,.16)', [NURS]: 'rgba(255,240,210,.12)', [QUEEN]: 'rgba(170,150,230,.14)'}[R[c]];
+    if (tintC) { TG.fillStyle = tintC; TG.fillRect(px, py, CS, CS); }
+    if (solid(c - COLS)) { TG.fillStyle = '#17100a'; TG.fillRect(px, py, CS, 2); }
+    if (solid(c + COLS)) { TG.fillStyle = '#5a402a'; TG.fillRect(px, py + CS - 2, CS, 2); }
+    if (x > 0 && solid(c - 1)) { TG.fillStyle = '#21160e'; TG.fillRect(px, py, 2, CS); }
+    if (x < COLS - 1 && solid(c + 1)) { TG.fillStyle = '#21160e'; TG.fillRect(px + CS - 2, py, 2, CS); }
+  }
+}
+
+// ------------------------------------------------------------ entities
+let uid = 1;
+const sp = () => SPECIES[G.sp];
+function sprFor(cs) {
+  const s = sp();
+  if (s.own && s.own[cs]) return s.own[cs];
+  const base = CA[cs].spr;
+  if (cs === 'replete' || !s.hue) return base;
+  return tint(base, G.sp + '_' + cs, s.hue[0], s.hue[1]);
+}
+function traitsNow() {
+  const q = G.qd, tot = q.P + q.S + q.F + q.C || 1, f = k => q[k] / tot, tx = Math.min(1, q.T / tot * 3);
+  return {pow: .8 + f('P') * 1 + tx * .3, spd: .85 + f('S') * .8, vit: .8 + f('F') * 1 - tx * .25, arm: .8 + f('C') * 1.2};
+}
+function makeAnt(cs, c, tr) {
+  const s = sp(), b = CA[cs]; tr = tr || traitsNow();
+  const mhp = b.hp * s.hp * tr.vit;
+  const a = {id: uid++, cs, c, x: ctrX(c), y: ctrY(c), path: [], job: 'idle', st: '', t: 0, hp: mhp, mhp, atk: b.atk * s.atk * tr.pow, spd: Math.min(60, b.spd * tr.spd), age: 0,
+    life: DAY * (cs === 'replete' ? 60 : 30 + Math.random() * 10) * tr.vit, tr, sk: sprFor(cs), fr: 0, ft: 0, dir: 1, vx: 1, vy: 0, cd: 0, tgt: null, carry: null, par: 0};
+  G.ants.push(a); return a;
+}
+function addItem(k, c, extra) {
+  const d = ITEMS[k], it = {id: uid++, k, c, x: ctrX(c), y: ctrY(c), surf: cy(c) === SURF - 1, need: d.need, f: d.f, tox: d.tox || 0, live: !!d.live, hp: d.hp || 0, mhp: d.hp || 0,
+    car: [], carried: false, wait: 0, age: 0, rot: d.rot || 2.5, dead: false, gone: false, t: rnd(1, 4), dir: Math.random() < .5 ? -1 : 1, ...extra};
+  G.items.push(it); return it;
+}
+function log(msg, kind = '') {
+  const d = G.day, s = Math.floor(d / 6) % 4;
+  G.log.unshift({t: `${SEASONS[s]}${d % 6 + 1}日`, msg, kind}); if (G.log.length > 40) G.log.pop(); G.logDirty = true;
+}
+let alertT = 0;
+function alarm(msg, good) { const el = $('alert'); el.textContent = msg; el.className = 'alert on' + (good ? ' good' : ''); alertT = 3.5; }
+
+// ------------------------------------------------------------ new game
+function newGame(spk) {
+  G = {sp: spk, time: 0, day: 0, ants: [], brood: [], items: [], enemies: [], fx: [], srcs: [], log: [], logDirty: true,
+    st: {S: 12, P: 10, F: 4, C: 2, L: 0, T: 0}, qd: {P: 1, S: 1, F: 1, C: 1, T: 0}, diet: 'bal', policy: 'auto',
+    jobs: {forage: 5, nurse: 3, dig: 3}, rain: 0, recall: 0, sealed: false, bird: null, mound: 0, spawnT: 0, jobT: 0, waterT: 0,
+    maxPop: 0, over: false, queen: null, deaths: 0, born: 0, overflowT: 0};
+  genWorld();
+  const s = sp(), ex = G.ex, qc = id(ex, SURF + 5);
+  G.queen = {c: qc, x: ctrX(qc), y: ctrY(qc), hp: 100, mhp: 100, food: 1, layT: 0, burstT: DAY * 2};
+  const castes = s.castes ? ['worker'] : ['minor', 'worker'];
+  for (let i = 0; i < s.start; i++) { const a = makeAnt(castes[i % castes.length], id(ex - 2 + (i % 5), SURF + 5), {pow: 1, spd: 1, vit: 1, arm: 1}); a.age = rnd(0, DAY * 5); }
+  for (let i = 0; i < 3; i++) G.brood.push(newEgg(qc));
+  for (const fx of [ex - 16, ex + 13, ex + 25]) {
+    const c = id(fx, SURF - 1); G.srcs.push({k: 'flower', c, x: ctrX(c), cd: 0});
+    for (let j = 0; j < 2; j++) { const ac = id(fx + (j ? 1 : -1), SURF - 1); G.srcs.push({k: 'aphid', c: ac, x: ctrX(ac), cd: 0, alive: true, regrow: 0}); }
+  }
+  for (let i = 0; i < 4; i++) spawnPrey(true);
+  if (s.leaf) for (let i = 0; i < 4; i++) spawnPrey(true, 'leaf');
+  if (s.wood) for (let i = 0; i < 3; i++) spawnPrey(true, 'wood');
+  $('fungusBtn').hidden = !s.leaf;
+  $('spName').textContent = s.ja;
+  log(`${s.ja}の女王が巣を構えた。`, 'good');
+  log('「掘る」で土をなぞって巣を広げよう。通路を「食料庫」「育児室」に指定すると効率が上がる。');
+  if (s.leaf) log('ハキリアリは葉を運ぶ。通路を「菌園」に指定すると葉が食料に変わる。');
+  if (s.wood) log('シロアリは倒木だけを食べる。王と女王が並んで暮らす。');
+  buildPanel(); centerCam(); sel = null; $('insp').classList.remove('on');
+  $('start').classList.remove('on'); $('over').classList.remove('on');
+  setSpeed(1);
+}
+function newEgg(c) { return {id: uid++, st: 'egg', c, t: 0, fed: 0, hun: 0, cs: null, tr: traitsNow(), car: null, nurse: null, wet: 0, slot: Math.floor(Math.random() * 6)}; }
+
+// ------------------------------------------------------------ time
+const tod = () => (G.time % DAY) / DAY;
+const season = () => Math.floor(G.day / 6) % 4;
+const isNight = () => tod() > .74;
+const winter = () => season() === 3;
+
+function newDay() {
+  const s = sp(), d = G.day;
+  // colony upkeep
+  const pop = G.ants.length, w = winter() ? .4 : 1;
+  let need = pop * .16 * s.eat * w;
+  for (const k of ['S', 'F', 'P']) { const take = Math.min(G.st[k], need * (k === 'S' ? 1 : 1.2)); G.st[k] -= take; need -= take / (k === 'S' ? 1 : 1.2); }
+  if (need > .05) {
+    const deaths = Math.min(pop, Math.ceil(need / .16 * .35));
+    for (let i = 0; i < deaths; i++) { const a = pick(G.ants); if (a) killAnt(a, '飢え'); }
+    if (deaths) { log(`食料が足りず、${deaths}匹が飢えで倒れた。糖を集めよう。`, 'bad'); alarm('食料不足！'); }
+  }
+  // queen meal
+  const q = G.queen, menu = {bal: {P: .6, S: .6, F: .4, C: .4}, P: {P: 1.6, S: .4}, S: {S: 1.6, P: .4}, F: {F: 1.4, P: .6}, C: {C: 1.2, P: .8}}[G.diet];
+  let ate = 0; const got = {P: 0, S: 0, F: 0, C: 0, T: 0};
+  for (const [k, v] of Object.entries(menu)) { const a = Math.min(G.st[k], v * (winter() ? .4 : 1)); G.st[k] -= a; got[k] += a; ate += a; }
+  if (G.st.T > 0) { const a = Math.min(G.st.T, .5); G.st.T -= a; got.T = a; }
+  for (const k in G.qd) G.qd[k] = G.qd[k] * .6 + got[k];
+  if (ate >= (winter() ? .3 : 1)) { q.food = Math.min(1, q.food + .5); q.hp = Math.min(q.mhp, q.hp + 8); }
+  else { q.food = Math.max(0, q.food - .5); if (q.food <= 0) { q.hp -= 15; log('女王が空腹で弱っている！', 'bad'); alarm('女王が空腹！'); } }
+  // guests
+  for (const e of G.enemies) if (e.k === 'lycaenid') { G.st.S += 2; e.eat = (e.eat || 0) + 1; if (e.eat >= 2) { e.eat = 0; const b = G.brood.find(b => cy(b.c) === cy(e.c) && Math.abs(cx(b.c) - cx(e.c)) < 4 && b.st !== 'egg'); if (b) { killBrood(b); log('クロシジミの幼虫が育児室の幼虫を食べていた…', 'bad'); } } }
+  // weather
+  if (!winter() && !G.rain && Math.random() < .28) { G.rain = DAY * rnd(.35, .7); log('雨が降りだした。入口から水が入るかもしれない。', 'bad'); alarm('雨！ 入口に注意'); }
+  for (const s2 of G.srcs) if (s2.k === 'aphid' && !s2.alive && season() < 2) { s2.regrow++; if (s2.regrow >= 1) { s2.alive = true; s2.regrow = 0; } }
+  if (season() === 1 && d % 6 >= 4) spawnPrey(false, 'cicada');
+  if (d % 6 === 0) { log(`${SEASONS[season()]}が来た。` + (winter() ? '冬の間は地上に餌がない。蓄えで乗り切ろう。' : ''), winter() ? 'bad' : ''); }
+  if (d > 0 && d % 24 === 0) { log(`${d / 24 + 1}年目を迎えた！`, 'good'); if (!unlock.year2) { unlock.year2 = 1; saveUnlock(); alarm('シロアリが解放された！', true); log('解放：シロアリ（次のゲームで選べる）', 'good'); } }
+}
+
+// ------------------------------------------------------------ spawning
+function seasonW(def) { const w = def.w; return w ? w[season()] : 0; }
+function spawnPrey(init, force) {
+  const s = sp();
+  let k = force;
+  if (!k) {
+    const pool = []; for (const [kk, d] of Object.entries(ITEMS)) { const w = seasonW(d); for (let i = 0; i < w; i++) pool.push(kk); }
+    if (s.leaf) for (let i = 0; i < 5; i++) pool.push('leaf');
+    if (s.wood) for (let i = 0; i < 6; i++) pool.push('wood');
+    if (!pool.length) return; k = pick(pool);
+  }
+  let x; do { x = ri(2, COLS - 3); } while (Math.abs(x - G.ex) < 3);
+  addItem(k, id(x, SURF - 1));
+}
+function spawnEnemy(k) {
+  const ex = G.ex, s = {k, hp: 10, mhp: 10, cd: 2, t: 0, dir: 1, life: 60, id: uid++, fr: 0};
+  const surfAt = x => { s.c = id(x, SURF - 1); s.x = ctrX(s.c); s.y = ctrY(s.c); };
+  if (k === 'jumping_spider') { s.hp = 20; surfAt(Math.random() < .5 ? 1 : COLS - 2); s.life = 70; s.dir = cx(s.c) < ex ? 1 : -1; log('ハエトリグモが地上をうろついている。単独行動のアリが狙われる。', 'bad'); }
+  else if (k === 'antlion') { let x; do { x = ri(4, COLS - 5); } while (Math.abs(x - ex) < 4 || T[id(x, SURF)] !== GRASS); s.hp = 25; s.c = id(x, SURF); s.x = ctrX(s.c); s.y = ctrY(s.c); s.life = DAY * 6; log('地表にすり鉢の穴…アリジゴクだ。兵隊なら退治できる。', 'bad'); }
+  else if (k === 'lizard') { s.hp = 140; s.dir = Math.random() < .5 ? 1 : -1; surfAt(s.dir > 0 ? 0 : COLS - 1); s.life = 1e9; alarm('トカゲが来た！ 地上から退避！'); log('トカゲが地上を横切る。行列ごと食べられるぞ。', 'bad'); }
+  else if (k === 'frog') { s.hp = 60; surfAt(Math.max(2, Math.min(COLS - 3, ex + pick([-4, -3, 3, 4])))); s.life = 1e9; log('雨の夜、カエルが入口のそばに陣取った。', 'bad'); alarm('カエルが入口のそばに！'); }
+  else if (k === 'phorid') { s.hp = 3; surfAt(ri(4, COLS - 5)); s.y -= 20; s.life = 30; log('ノミバエが飛んでいる。地上のアリに卵を産み付ける。', 'bad'); }
+  else if (k === 'centipede') {
+    const tgt = targetRoomCell(); if (tgt < 0) return;
+    const side = Math.random() < .5 ? -1 : 1; let x = Math.max(1, Math.min(COLS - 2, cx(tgt) + side * ri(10, 16))), y = Math.max(SURF + 3, Math.min(ROWS - 3, cy(tgt) + ri(-2, 4)));
+    s.c = id(x, y); s.x = ctrX(s.c); s.y = ctrY(s.c); s.hp = 45; s.tc = tgt; s.mv = 0; s.life = DAY * 3; s.dig = true;
+    alarm('ムカデが土を掘って巣に向かっている！'); log('ムカデが巣に侵入しようとしている。兵隊を育てよう。', 'bad');
+  }
+  else if (k === 'ant_cricket') { surfAt(Math.max(1, cx(mainEnt()) + 2)); s.hp = 8; s.life = 50; log('アリヅカコオロギが巣に忍び込もうとしている。', 'bad'); }
+  else if (k === 'lycaenid') { const c = randRoomCell(NURS); if (c < 0) return; s.c = c; s.x = ctrX(c); s.y = ctrY(c); s.hp = 5; s.life = 1e9; s.guest = true; log('育児室にクロシジミの幼虫が住み着いた。甘い蜜をくれるが…', ''); }
+  s.mhp = s.hp; G.enemies.push(s);
+}
+const mainEnt = () => G.ent.length ? G.ent.reduce((b, c) => Math.abs(cx(c) - G.ex) < Math.abs(cx(b) - G.ex) ? c : b) : -1;
+function randRoomCell(kind) { const cs = []; for (let c = 0; c < N; c++) if (R[c] === kind && T[c] === TUN) cs.push(c); return cs.length ? pick(cs) : -1; }
+function targetRoomCell() { let c = randRoomCell(NURS); if (c < 0) c = randRoomCell(QUEEN); return c; }
+function spawnTick() {
+  const d = G.day, s = season(), surfItems = G.items.filter(i => i.surf && !i.gone).length;
+  const rate = [.26, .3, .22, 0][s] * (G.rain ? .5 : 1);
+  if (surfItems < 18 && Math.random() < rate) spawnPrey(false);
+  const has = k => G.enemies.some(e => e.k === k);
+  if (s === 3) return;
+  if (d >= 2 && !G.bird && Math.random() < 1 / 70) startBird();
+  if (d >= 3 && !has('jumping_spider') && Math.random() < 1 / 140) spawnEnemy('jumping_spider');
+  if (d >= 4 && G.enemies.filter(e => e.k === 'antlion').length < 2 && Math.random() < 1 / 220) spawnEnemy('antlion');
+  if (s === 1 && d >= 8 && !has('lizard') && Math.random() < 1 / 260) spawnEnemy('lizard');
+  if (d >= 8 && !has('centipede') && Math.random() < (isNight() ? 1 / 140 : 1 / 320)) spawnEnemy('centipede');
+  if (s === 1 && !has('phorid') && Math.random() < 1 / 220) spawnEnemy('phorid');
+  if (d >= 6 && G.rooms.food && !has('ant_cricket') && Math.random() < 1 / 260) spawnEnemy('ant_cricket');
+  if (d >= 9 && G.rooms.nurs && !has('lycaenid') && Math.random() < 1 / 500) spawnEnemy('lycaenid');
+  if (G.rain && isNight() && !has('frog') && Math.random() < 1 / 15) spawnEnemy('frog');
+}
+function startBird() {
+  const x = ri(6, COLS - 7) * CS;
+  G.bird = {x, t: 0, ph: 'shadow', ate: 0};
+  alarm('上空に影！ 地上のアリを退避させろ'); log('スズメの影が落ちた。', 'bad');
+  if (G.ants.some(a => a.cs === 'scout')) { G.recall = Math.max(G.recall, 10); log('偵察アリが影に気づき、仲間を巣に戻した。', 'good'); }
+}
+
+// ------------------------------------------------------------ food
+const storeTotal = () => G.st.S + G.st.P + G.st.F + G.st.C;
+function capFood() { const s = sp(), rep = G.ants.filter(a => a.cs === 'replete').length; return 40 + G.rooms.food * 12 + rep * 18 * (s.repl || 1); }
+const capLeaf = () => 10 + G.rooms.fung * 8;
+function addFood(f, tox) {
+  for (const [k, v] of Object.entries(f)) G.st[k] = (G.st[k] || 0) + v;
+  if (tox) G.st.T += tox * 2;
+  G.st.L = Math.min(G.st.L, capLeaf());
+  const tot = storeTotal(), cap = capFood();
+  if (tot > cap) { const r = cap / tot; for (const k of ['S', 'P', 'F', 'C']) G.st[k] *= r; if (G.overflowT <= 0) { log('食料庫があふれた。食料庫を広げるか貯蜜アリを育てよう。'); G.overflowT = DAY; } }
+}
+function costOf(cs) { const c = CA[cs].cost; if (!sp().wood) return c; const o = {S: 0}; for (const [k, v] of Object.entries(c)) if (k === 'P') o.P = v * .5, o.S += v * .5; else o.S += v; return o; }
+function feasible(c) { c = {...c}; const lack = (c.P || 0) - G.st.P; if (lack > 0) { c.P -= lack; c.F = (c.F || 0) + lack * 1.2; } return c; }
+function canPay(c) { for (const [k, v] of Object.entries(c)) if ((G.st[k] || 0) < v - 1e-6) return false; return true; }
+function pay(c) { if (!canPay(c)) return false; for (const [k, v] of Object.entries(c)) G.st[k] -= v; return true; }
+
+// ------------------------------------------------------------ brood
+function chooseCaste() {
+  const s = sp(), castes = s.castes || ['minor', 'worker', 'soldier', 'scout', 'replete', 'door'];
+  if (G.policy !== 'auto') return G.policy;
+  const pop = G.ants.length || 1, n = k => G.ants.filter(a => a.cs === k).length + G.brood.filter(b => b.cs === k).length;
+  if (castes.includes('soldier') && n('soldier') < pop * .12 && G.day > 2) return 'soldier';
+  if (castes.includes('scout') && n('scout') < 1 && pop > 8) return 'scout';
+  if (s.wood) return Math.random() < .12 ? 'nasute' : 'worker';
+  return Math.random() < .6 ? 'worker' : 'minor';
+}
+function killBrood(b) { b.dead = true; G.brood = G.brood.filter(x => x !== b); if (b.car) { b.car.tgt = null; b.car.st = ''; } }
+function upBrood(b, dt) {
+  const s = sp(), inN = R[b.c] === NURS ? 1.5 : 1, rate = dt / DAY * inN * (winter() ? .35 : 1);
+  if (b.car) { b.c = b.car.c; return; }
+  if (W[b.c] > .6) { b.wet += dt; if (b.wet > 4) { killBrood(b); log('浸水で幼い命が失われた。', 'bad'); return; } }
+  b.t += rate;
+  if (b.st === 'egg' && b.t >= 3) { b.st = s.noPupa ? 'nymph' : 'larva'; b.t = 0; b.cs = chooseCaste(); b.hun = 0; }
+  else if (b.st === 'larva' || b.st === 'nymph') {
+    b.hun += dt / DAY * (winter() ? .4 : 1);
+    if (b.hun > 1.7) { killBrood(b); log(`${s.noPupa ? 'ニンフ' : '幼虫'}が餌をもらえず死んでしまった。育児係と食料を増やそう。`, 'bad'); return; }
+    if (b.fed >= CA[b.cs].feeds) {
+      if (s.noPupa) { hatch(b); return; }
+      b.st = 'pupa'; b.t = 0;
+    }
+  } else if (b.st === 'pupa' && b.t >= 1.5) hatch(b);
+}
+function hatch(b) {
+  G.brood = G.brood.filter(x => x !== b);
+  const a = makeAnt(b.cs, b.c, b.tr); G.born++;
+  if (G.ants.length > G.maxPop) G.maxPop = G.ants.length;
+  if (b.cs !== 'worker' && b.cs !== 'minor') log(`${CA[b.cs].ja}が誕生した。`, 'good');
+  if (G.ants.length >= 40 && !unlock.pop40) { unlock.pop40 = 1; saveUnlock(); alarm('サムライアリが解放された！', true); log('解放：サムライアリ（次のゲームで選べる）', 'good'); }
+}
+function upQueen(dt) {
+  const q = G.queen, s = sp();
+  if (q.hp <= 0) return gameOver();
+  if (winter() || q.food <= 0) return;
+  const cap = 10 + G.rooms.nurs * 5;
+  if (G.brood.filter(b => b.st === 'larva' || b.st === 'nymph').length > Math.max(4, G.ants.length * .8)) return;
+  if (s.burst) { q.burstT -= dt; if (q.burstT <= 0) { q.burstT = DAY * 5; const n = Math.min(10, cap - G.brood.length); for (let i = 0; i < n; i++) G.brood.push(newEgg(q.c)); if (n > 0) log(`女王が${n}個の卵をまとめて産んだ。`, 'good'); } return; }
+  q.layT += dt * s.lay;
+  if (q.layT >= DAY / 2.2) { q.layT = 0; if (G.brood.length < cap) G.brood.push(newEgg(q.c)); }
+}
+
+// ------------------------------------------------------------ ants
+function killAnt(a, why) {
+  if (a.dead) return; a.dead = true;
+  G.ants = G.ants.filter(x => x !== a); G.deaths++;
+  release(a);
+  G.fx.push({x: a.x, y: a.y, t: 1, txt: '×'});
+  if (sel === a) sel = null;
+}
+function release(a) {
+  const it = a.tgt;
+  if (it && it.car) {
+    it.car = it.car.filter(x => x !== a);
+    if (it.lead === a) { it.lead = null; it.carried = false; it.c = a.c; it.x = a.x; it.y = a.y; it.surf = onSurf(a); it.wait = 0; for (const o of it.car) { o.st = ''; o.path = []; o.tgt = null; } it.car = []; }
+  }
+  if (it && it.st && it.car === a) { it.car = null; it.c = a.c; }
+  if (it && it.nurse === a) it.nurse = null;
+  a.tgt = null; a.st = ''; a.path = []; a.carry = null;
+}
+function move(a, dt) {
+  const nx = a.path[0], tx = ctrX(nx), ty = ctrY(nx);
+  let v = a.spd * (W[a.c] > .4 ? .45 : 1) * (a.slow || 1);
+  if (a.st === 'toStore' && a.tgt && a.tgt.need) v *= Math.min(1, .45 + .55 * a.tgt.car.length / a.tgt.need);
+  const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy), s = v * dt;
+  if (d > .01) { a.vx = dx / d; a.vy = dy / d; if (Math.abs(dx) > .3) a.dir = dx > 0 ? 1 : -1; }
+  a.ft += dt; if (a.ft > .14) { a.ft = 0; a.fr ^= 1; }
+  if (d <= s) { a.x = tx; a.y = ty; a.c = nx; a.path.shift(); checkPit(a); }
+  else { a.x += dx / d * s; a.y += dy / d * s; }
+}
+function checkPit(a) {
+  if (!onSurf(a)) return;
+  for (const e of G.enemies) if (e.k === 'antlion' && cx(e.c) === cx(a.c) && Math.random() < .22 && a.cs !== 'soldier') { killAnt(a); log('アリがアリジゴクのすり鉢に落ちた。', 'bad'); return; }
+}
+const goWander = (a, goal, st = 'wander') => { const p = bfs(a.c, goal, 900); if (p && p.length) { a.path = p; a.st = st; } else { a.st = 'rest'; a.t = rnd(1, 3); } };
+function wanderNest(a) { const r = Math.random(); goWander(a, c => cy(c) > SURF && T[c] === TUN && R[c] && hsh(c, uid + r * 999) < .08); }
+function wanderSurf(a) { const tx = Math.max(1, Math.min(COLS - 2, cx(a.c) + ri(-14, 14))); goWander(a, c => cy(c) === SURF - 1 && cx(c) === tx); }
+const broodIn = c => G.brood.filter(b => b.c === c && !b.car).length;
+const toStore = c => bfs(c, x => R[x] === FOOD) || bfs(c, x => R[x] === QUEEN);
+
+function upAnt(a, dt) {
+  a.age += dt;
+  if (a.par > 0) { a.par -= dt; if (a.par <= 0) { killAnt(a); log('寄生されたアリが倒れた（ノミバエ）。', 'bad'); return; } }
+  if (a.age > a.life) { killAnt(a); return; }
+  if (W[a.c] > .55) { a.hp -= 1.5 * dt; if (a.hp <= 0) { killAnt(a); log('アリが浸水した通路で溺れた。', 'bad'); return; } }
+  a.cd -= dt;
+  if (a.job !== 'guard' && a.job !== 'door' && a.st !== 'escort' && a.cd <= 0 && a.atk > 0) { for (const e of G.enemies) if (!e.guest && e.k !== 'phorid' && e.k !== 'bird' && Math.hypot(e.x - a.x, e.y - a.y) < 18 && (cy(e.c) >= SURF || e.k === 'antlion' ? false : true) === false) { a.cd = .9; hitEnemy(e, a); break; } }
+  if (a.st === 'escort') { const it = a.tgt, l = it && it.lead; if (!l || l.dead || it.gone) { a.st = ''; a.tgt = null; return; } const i = it.car.indexOf(a); a.x = l.x - l.dir * (4 + i * 3); a.y = l.y; a.c = l.c; a.dir = l.dir; a.vx = l.vx; a.vy = l.vy; a.fr = l.fr; return; }
+  if (a.path.length) { move(a, dt); if (a.dead) return; }
+  JOB[a.job](a, dt);
+}
+function recallActive() { return G.recall > 0 || G.sealed || winter(); }
+function hideInside(a) {
+  if (a.path.length) return;
+  if (onSurf(a) || cy(a.c) === SURF) { const p = bfs(a.c, c => cy(c) >= SURF + 2 && T[c] === TUN); if (p) { a.path = p; a.st = 'hide'; return; } }
+  if (a.st !== 'rest') { a.st = 'rest'; a.t = rnd(1, 3); } a.t -= 1 / 60; if (a.t <= 0) wanderNest(a);
+}
+const JOB = {
+  forage(a, dt) {
+    const it = a.tgt;
+    if (recallActive() && a.st !== 'toStore' && a.st !== 'hold' && a.st !== 'fight') { if (a.st === 'toItem' || a.st === 'toSrc' || a.st === 'sip' || a.st === 'wander') { release(a); } hideInside(a); return; }
+    if (a.path.length) {
+      if (a.st === 'toItem' && (!it || it.gone || it.carried || (it.live && it.surf && cx(it.c) !== cx(a.path[a.path.length - 1])))) { a.path = []; a.st = ''; a.tgt = null; }
+      return;
+    }
+    switch (a.st) {
+      case 'toItem':
+        if (!it || it.gone || it.carried) { a.st = ''; a.tgt = null; return; }
+        if (dist(a, it) > 18) { a.st = ''; return; }
+        if (it.live) { a.st = 'fight'; a.t = .3; return; }
+        join(it, a); return;
+      case 'fight':
+        if (!it || it.gone || it.carried) { a.st = ''; a.tgt = null; return; }
+        if (!it.live) { join(it, a); return; }
+        if (dist(a, it) > 20) { a.st = ''; return; }
+        a.dir = it.x > a.x ? 1 : -1; a.t -= dt; a.ft += dt; if (a.ft > .1) { a.ft = 0; a.fr ^= 1; }
+        if (a.t <= 0) { a.t = .8; hitPrey(it, a); } return;
+      case 'hold':
+        if (!it || it.gone) { a.st = ''; a.tgt = null; return; }
+        if (!it.carried) { it.wait += dt / Math.max(1, it.car.length); tryLift(it); if (it.wait > 25 && !it.carried) { it.car = it.car.filter(x => x !== a); a.st = ''; a.tgt = null; } }
+        return;
+      case 'toSrc':
+        if (!it || it.cd > 0 || it.alive === false) { a.st = ''; a.tgt = null; return; }
+        a.st = 'sip'; a.t = 2; return;
+      case 'sip':
+        a.t -= dt; if (a.t <= 0) { const amt = it.k === 'aphid' ? 1.6 : .9; it.cd = it.k === 'aphid' ? 6 : 10; a.carry = {f: {S: amt}, k: 'drop'}; a.tgt = null; const p = toStore(a.c); if (p) { a.path = p; a.st = 'toStore'; } else a.st = ''; } return;
+      case 'toStore':
+        deposit(a); return;
+      case 'rest':
+        a.t -= dt; if (a.t <= 0) a.st = ''; return;
+      default: seek(a);
+    }
+  },
+  nurse(a, dt) {
+    const b = a.tgt;
+    if (a.path.length) return;
+    switch (a.st) {
+      case 'toFeed':
+        if (!b || b.dead || b.c !== a.c || (b.st !== 'larva' && b.st !== 'nymph')) { if (b) b.nurse = null; a.st = ''; a.tgt = null; return; }
+        a.st = 'feeding'; a.t = 1.4 / (CA[a.cs].nurse * sp().nurse || .1); return;
+      case 'feeding':
+        a.t -= dt; a.ft += dt; if (a.ft > .2) { a.ft = 0; a.fr ^= 1; }
+        if (a.t <= 0) { if (b && !b.dead && pay(feasible(costOf(b.cs)))) { b.fed++; b.hun = 0; G.fx.push({x: a.x, y: a.y - 6, t: .8, txt: '♥'}); } if (b) b.nurse = null; a.st = ''; a.tgt = null; } return;
+      case 'toBrood': {
+        if (!b || b.dead || b.c !== a.c || b.car) { if (b) b.nurse = null; a.st = ''; a.tgt = null; return; }
+        const p = bfs(a.c, c => R[c] === NURS && broodIn(c) < 4);
+        if (!p) { b.nurse = null; a.st = ''; a.tgt = null; return; }
+        b.car = a; a.path = p; a.st = 'carryBrood'; return;
+      }
+      case 'carryBrood':
+        if (b && !b.dead) { b.car = null; b.c = a.c; b.nurse = null; b.slot = broodIn(a.c); } a.st = ''; a.tgt = null; return;
+      case 'rest': a.t -= dt; if (a.t <= 0) a.st = ''; return;
+      default: {
+        if (onSurf(a)) { hideInside(a); return; }
+        const hungry = new Map();
+        for (const x of G.brood) if ((x.st === 'larva' || x.st === 'nymph') && !x.nurse && !x.car && x.hun > .35 && x.fed < CA[x.cs].feeds && canPay(feasible(costOf(x.cs)))) hungry.set(x.c, x);
+        let p = hungry.size ? bfs(a.c, c => hungry.has(c)) : null;
+        if (p) { const t = hungry.get(p.length ? p[p.length - 1] : a.c); t.nurse = a; a.tgt = t; a.path = p; a.st = 'toFeed'; return; }
+        if (G.rooms.nurs) {
+          const lost = new Map(); for (const x of G.brood) if (R[x.c] !== NURS && !x.nurse && !x.car) lost.set(x.c, x);
+          p = lost.size ? bfs(a.c, c => lost.has(c)) : null;
+          if (p) { const t = lost.get(p.length ? p[p.length - 1] : a.c); t.nurse = a; a.tgt = t; a.path = p; a.st = 'toBrood'; return; }
+        }
+        goWander(a, c => (R[c] === NURS || R[c] === QUEEN) && Math.random() < .05);
+        if (a.st === 'wander') a.st = ''; else a.st = 'rest';
+      }
+    }
+  },
+  dig(a, dt) {
+    if (a.path.length) return;
+    switch (a.st) {
+      case 'toDig': {
+        const c = a.tgt;
+        if (!D[c] || !HARD[T[c]] || !near(a.c, c)) { a.st = ''; a.tgt = null; return; }
+        a.st = 'digging'; return;
+      }
+      case 'digging': {
+        const c = a.tgt;
+        if (!D[c] || !HARD[T[c]]) { a.st = ''; a.tgt = null; return; }
+        a.dir = cx(c) > cx(a.c) ? 1 : cx(c) < cx(a.c) ? -1 : a.dir; a.ft += dt; if (a.ft > .12) { a.ft = 0; a.fr ^= 1; }
+        P[c] += dt * CA[a.cs].dig / HARD[T[c]];
+        if (Math.random() < dt * 6) G.fx.push({x: ctrX(c) + rnd(-6, 6), y: ctrY(c) + rnd(-6, 6), t: .5, dot: '#8e6a46', vy: -10});
+        if (P[c] >= 1) {
+          P[c] = 0; D[c] = 0; setT(c, TUN);
+          if (GR[c]) { GR[c] = 0; addItem('grub', c); log('掘っていたら甲虫の幼虫が出てきた！', 'good'); }
+          a.carry = {k: 'soil'}; a.tgt = null;
+          const p = bfs(a.c, x => cy(x) === SURF - 1 && Math.abs(cx(x) - cx(mainEnt())) <= 2);
+          if (p) { a.path = p; a.st = 'dump'; } else { a.carry = null; a.st = ''; }
+        }
+        return;
+      }
+      case 'dump': a.carry = null; G.mound++; a.st = ''; return;
+      case 'rest': a.t -= dt; if (a.t <= 0) a.st = ''; return;
+      default: {
+        const cnt = new Map(); for (const o of G.ants) if (o.job === 'dig' && o.tgt != null && typeof o.tgt === 'number') cnt.set(o.tgt, (cnt.get(o.tgt) || 0) + 1);
+        let tgt = -1;
+        const p = bfs(a.c, c => { for (const n of [c - 1, c + 1, c - COLS, c + COLS]) if (n >= 0 && n < N && D[n] && HARD[T[n]] && (cnt.get(n) || 0) < 2 && Math.abs(cx(n) - cx(c)) <= 1) { tgt = n; return true; } return false; });
+        if (p) { a.tgt = tgt; a.path = p; a.st = 'toDig'; return; }
+        if (onSurf(a)) { hideInside(a); return; }
+        a.st = 'rest'; a.t = 2;
+      }
+    }
+  },
+  guard(a, dt) {
+    let e = null, bd = 1e9;
+    const ent = mainEnt(), ex = ent >= 0 ? ctrX(ent) : G.ex * CS;
+    for (const o of G.enemies) {
+      if (o.guest || o.k === 'phorid' && a.cs !== 'nasute') continue;
+      const inNest = cy(o.c) >= SURF, threat = inNest ? (o.k !== 'centipede' || T[o.c] === TUN || nearTunnel(o.c)) : Math.abs(o.x - ex) < 22 * CS && !(recallActive() && o.k !== 'antlion');
+      if (!threat) continue; const d = dist(a, o); if (d < bd) { bd = d; e = o; }
+    }
+    if (e) {
+      const reach = CA[a.cs].range || 16;
+      if (bd <= reach) { a.path = []; a.dir = e.x > a.x ? 1 : -1; a.ft += dt; if (a.ft > .1) { a.ft = 0; a.fr ^= 1; } if (a.cd <= 0) { a.cd = .8; hitEnemy(e, a); } return; }
+      a.rt = (a.rt || 0) - dt;
+      if (!a.path.length || a.rt <= 0) { a.rt = 1; const p = bfs(a.c, c => near(c, e.c) || c === e.c, 2500); a.path = p || []; if (!p) { a.rt = 3; } }
+      a.st = 'chase'; return;
+    }
+    if (a.st === 'chase') { a.st = ''; a.path = []; }
+    if (a.path.length) return;
+    if (onSurf(a)) { hideInside(a); return; }
+    if (a.st === 'rest') { a.t -= dt; if (a.t <= 0) a.st = ''; return; }
+    if (Math.random() < .4) { goWander(a, c => (R[c] === NURS || R[c] === QUEEN || cy(c) === SURF + 1) && Math.random() < .05); if (a.st === 'wander') a.st = 'rest2'; }
+    a.st = 'rest'; a.t = rnd(2, 5);
+  },
+  door(a, dt) {
+    if (a.path.length) return;
+    const ent = mainEnt(); if (ent < 0) return JOB.guard(a, dt);
+    const post = ent + COLS;
+    if (a.c !== post) { const p = bfs(a.c, c => c === post); if (p) { a.path = p; a.st = 'toPost'; } return; }
+    a.st = 'post'; a.dir = 1;
+    for (const e of G.enemies) if (!e.guest && dist(a, e) < 22 && a.cd <= 0) { a.cd = .8; hitEnemy(e, a); }
+  },
+  store(a, dt) {
+    if (a.path.length) return;
+    if (R[a.c] === FOOD || (!G.rooms.food && R[a.c] === QUEEN)) { a.st = 'post'; return; }
+    const p = bfs(a.c, c => R[c] === FOOD) || bfs(a.c, c => R[c] === QUEEN); if (p) a.path = p;
+  },
+  idle(a, dt) {
+    if (a.path.length) return;
+    if (onSurf(a)) { hideInside(a); return; }
+    if (a.st === 'rest') { a.t -= dt; if (a.t <= 0) a.st = ''; return; }
+    if (Math.random() < .3) wanderNest(a); else { a.st = 'rest'; a.t = rnd(2, 5); }
+  },
+};
+function nearTunnel(c) { return [c - 1, c + 1, c - COLS, c + COLS].some(n => n >= 0 && n < N && T[n] === TUN); }
+function canTake(it) { const s = sp(), o = ITEMS[it.k].only; if (s.wood) return o === 'wood'; if (o === 'leaf') return !!s.leaf; return !o; }
+function seek(a) {
+  const known = a.cs === 'scout' || G.ants.some(o => o.cs === 'scout');
+  const cand = new Map();
+  for (const it of G.items) {
+    if (it.gone || it.carried || !canTake(it)) continue;
+    if (it.surf && !known && Math.abs(it.x - a.x) > 9 * CS) continue;
+    if (!it.live && it.car.length >= it.need) continue;
+    const prevI = cand.get(it.c); if (!prevI || it.car.length > prevI.car.length) cand.set(it.c, it);
+  }
+  let p = cand.size ? bfs(a.c, c => cand.has(c)) : null;
+  if (p) { a.tgt = cand.get(p.length ? p[p.length - 1] : a.c); a.path = p; a.st = 'toItem'; return; }
+  if (!sp().wood) {
+    const srcs = new Map(); for (const s of G.srcs) if (s.cd <= 0 && s.alive !== false && !G.ants.some(o => o.tgt === s)) srcs.set(s.c, s);
+    p = srcs.size ? bfs(a.c, c => srcs.has(c)) : null;
+    if (p) { a.tgt = srcs.get(p.length ? p[p.length - 1] : a.c); a.path = p; a.st = 'toSrc'; return; }
+  }
+  if (onSurf(a)) wanderSurf(a);
+  else goWander(a, c => cy(c) === SURF - 1 && Math.abs(cx(c) - G.ex) === ri(2, 10), 'wander');
+}
+function join(it, a) {
+  if (!it.car.includes(a)) it.car.push(a);
+  a.st = 'hold'; a.path = []; a.tgt = it; tryLift(it);
+}
+function tryLift(it) {
+  if (it.carried || !it.car.length) return;
+  if (it.car.length >= it.need || (it.wait > 8 && it.car.length >= Math.ceil(it.need / 2))) {
+    const l = it.car[0], p = toStore(l.c);
+    if (!p) return;
+    it.carried = true; it.lead = l; l.path = p; l.st = 'toStore';
+    for (const o of it.car.slice(1)) { o.st = 'escort'; o.path = []; }
+  }
+}
+function deposit(a) {
+  const it = a.tgt;
+  if (a.carry && a.carry.f) addFood(a.carry.f, 0);
+  else if (it && it.carried && it.lead === a) {
+    addFood(it.f, it.tox); it.gone = true;
+    for (const o of it.car) { if (o !== a) { o.st = ''; o.tgt = null; o.path = []; } }
+    G.fx.push({x: a.x, y: a.y - 8, t: 1, txt: '+'});
+  }
+  a.carry = null; a.tgt = null; a.st = '';
+}
+function hitPrey(it, a) {
+  let d = a.atk; if (it.k === 'pillbug') d *= .45;
+  if (it.k === 'ladybug') { a.hp -= .8; if (a.hp <= 0) { killAnt(a); return; } }
+  it.hp -= d; G.fx.push({x: it.x + rnd(-4, 4), y: it.y - 4, t: .4, dot: '#fff', vy: -20});
+  if (it.hp <= 0) { it.live = false; it.dead = true; return; }
+  if (it.k === 'cricket' && Math.random() < .3) { it.x = Math.max(16, Math.min(COLS * CS - 16, it.x + (Math.random() < .5 ? -1 : 1) * rnd(40, 80))); it.c = id(Math.floor(it.x / CS), SURF - 1); it.hop = .5; }
+  if (it.k === 'earthworm' && Math.random() < .2) { a.hp -= 1; a.st = ''; }
+}
+function hitEnemy(e, a) {
+  e.hp -= a.atk; G.fx.push({x: e.x + rnd(-5, 5), y: e.y - 4, t: .4, dot: '#fff', vy: -20});
+  if (a.cs === 'nasute') G.fx.push({line: [a.x, a.y - 3, e.x, e.y], t: .25});
+  if (e.hp <= 0) enemyDie(e, true);
+}
+function enemyDie(e, killed) {
+  e.gone = true; G.enemies = G.enemies.filter(x => x !== e);
+  if (sel === e) sel = null;
+  if (!killed) return;
+  const ja = DATA[e.k] ? DATA[e.k].ja : e.k;
+  log(`${ja}を倒した！`, 'good');
+  if (ITEMS[e.k] && e.k !== 'lycaenid') { let c = e.c; if (!walk(c)) c = cy(c) === SURF ? c - COLS : (nearTunnelCell(c)); if (c >= 0) addItem(e.k, c, {dead: true}); }
+}
+function nearTunnelCell(c) { for (const n of [c - 1, c + 1, c - COLS, c + COLS]) if (walk(n)) return n; return -1; }
+
+// ------------------------------------------------------------ items & enemies update
+function upItem(it, dt) {
+  it.age += dt;
+  if (it.carried) { const l = it.lead; if (!l || l.dead) { it.carried = false; return; } it.x = l.x; it.y = l.y - 9; it.c = l.c; it.surf = onSurf(l); return; }
+  if (it.surf && !it.car.length && it.age > DAY * it.rot) { it.gone = true; return; }
+  if (it.hop) { it.hop -= dt; }
+  if (it.live && it.surf) {
+    const busy = G.ants.some(a => a.tgt === it && a.st === 'fight');
+    it.t -= dt; const v0 = it.k === 'ladybug' && it.t > 0 ? 0 : 1;
+    let v = 0;
+    if (it.k === 'caterpillar') v = 3; else if (it.k === 'pillbug') v = busy ? 0 : 5; else if (it.k === 'earthworm') v = 2; else if (it.k === 'ladybug') v = 7 * v0;
+    if (it.k === 'cricket' && it.t <= 0) { it.t = rnd(3, 6); if (!busy) { it.x += it.dir * rnd(20, 50); it.hop = .5; } }
+    if (it.k === 'ladybug') { const ap = G.srcs.filter(s => s.k === 'aphid' && s.alive).sort((p, q) => Math.abs(p.x - it.x) - Math.abs(q.x - it.x))[0]; if (ap && it.t <= 0) { it.dir = ap.x > it.x ? 1 : -1; if (Math.abs(ap.x - it.x) < 6) { ap.alive = false; ap.regrow = 0; it.t = DAY * .6; log('テントウムシがアブラムシを食べた。牧場を守ろう。', 'bad'); } } }
+    else if (it.t <= 0) { it.t = rnd(2, 5); it.dir = Math.random() < .5 ? -1 : 1; }
+    it.x += it.dir * v * dt;
+    if (it.x < 12 || it.x > COLS * CS - 12) { it.dir *= -1; it.x = Math.max(12, Math.min(COLS * CS - 12, it.x)); }
+    it.c = id(Math.floor(it.x / CS), SURF - 1);
+  }
+}
+function antsNear(x, y, r, surf) { return G.ants.filter(a => Math.hypot(a.x - x, a.y - y) < r && (!surf || onSurf(a))); }
+function upEnemy(e, dt) {
+  e.t += dt; e.cd -= dt; e.life -= dt; e.ft = (e.ft || 0) + dt; if (e.ft > .18) { e.ft = 0; e.fr ^= 1; }
+  const surfAnts = () => G.ants.filter(onSurf);
+  if (e.k === 'jumping_spider') {
+    if (e.life <= 0) { e.x += e.dir * 30 * dt; if (e.x < -20 || e.x > COLS * CS + 20) enemyDie(e); return; }
+    const lone = surfAnts().filter(a => antsNear(a.x, a.y, 40).length <= 1 && Math.abs(a.x - e.x) < 90).sort((p, q) => Math.abs(p.x - e.x) - Math.abs(q.x - e.x))[0];
+    if (lone && e.cd <= 0) { e.x = lone.x - 8 * Math.sign(lone.x - e.x || 1); e.cd = 4; lone.hp -= 9; if (lone.hp <= 0) { killAnt(lone); log('ハエトリグモが単独のアリを捕まえた。', 'bad'); } }
+    else { if (e.t > 3) { e.t = 0; e.dir = Math.random() < .5 ? -1 : 1; } e.x += e.dir * 12 * dt; }
+    e.x = Math.max(8, Math.min(COLS * CS - 8, e.x)); e.c = id(Math.floor(e.x / CS), SURF - 1);
+    for (const a of antsNear(e.x, e.y, 14, true)) if (a.job === 'forage' && a.st !== 'hold' && a.cd <= 0 && antsNear(e.x, e.y, 30, true).length >= 3) { a.cd = .9; hitEnemy(e, a); if (e.gone) return; }
+  } else if (e.k === 'lizard') {
+    e.x += e.dir * 11 * dt; e.c = id(Math.max(0, Math.min(COLS - 1, Math.floor(e.x / CS))), SURF - 1);
+    if (e.cd <= 0) { const v = antsNear(e.x + e.dir * 16, e.y, 26, true)[0]; if (v) { e.cd = 1.3; killAnt(v); G.fx.push({x: e.x + e.dir * 16, y: e.y - 6, t: .6, txt: 'ガブ'}); } }
+    if (e.x < -40 || e.x > COLS * CS + 40) { enemyDie(e); log('トカゲは去っていった。'); }
+  } else if (e.k === 'frog') {
+    if (!isNight() && !G.rain) { enemyDie(e); log('夜が明け、カエルは去った。'); return; }
+    if (e.cd <= 0) { const v = surfAnts().filter(a => Math.abs(a.x - e.x) < 70).sort((p, q) => Math.abs(p.x - e.x) - Math.abs(q.x - e.x))[0]; if (v) { e.cd = 2.6; G.fx.push({line: [e.x + 8, e.y - 6, v.x, v.y], t: .25, col: '#e86a7a'}); killAnt(v); } }
+  } else if (e.k === 'phorid') {
+    e.x += Math.sin(e.t * 2) * 20 * dt; e.y = ctrY(id(0, SURF - 1)) - 20 + Math.sin(e.t * 5) * 4;
+    if (e.cd <= 0) { const v = surfAnts().filter(a => !a.par && Math.abs(a.x - e.x) < 60)[0]; if (v) { e.cd = 4; v.par = DAY * 1.2; G.fx.push({x: v.x, y: v.y - 8, t: 1, txt: '!'}); } }
+    if (e.life <= 0) enemyDie(e);
+  } else if (e.k === 'centipede') {
+    if (e.life <= 0) { enemyDie(e); log('ムカデはあきらめて去っていった。'); return; }
+    e.mv += dt * (T[e.c] === TUN ? 1.2 : .3);
+    const prey = antsNear(e.x, e.y, 18)[0];
+    if (prey) { if (e.cd <= 0) { e.cd = 1; prey.hp -= 4 / prey.tr.arm; if (prey.hp <= 0) killAnt(prey); } return; }
+    const q = G.queen; if (Math.hypot(q.x - e.x, q.y - e.y) < 22) { if (e.cd <= 0) { e.cd = 1.2; q.hp -= 3; e.hp -= 2; if (e.hp <= 0) { enemyDie(e, true); return; } alarm('ムカデが女王を襲っている！'); } return; }
+    const br = G.brood.find(b => b.c === e.c && !b.car); if (br) { if (e.cd <= 0) { e.cd = 3; killBrood(br); log('ムカデが幼虫を食べた！', 'bad'); } return; }
+    if (e.mv >= 1) {
+      e.mv = 0;
+      if (T[e.tc] !== TUN) e.tc = targetRoomCell(); if (e.tc < 0) return;
+      let nx;
+      if (T[e.c] === TUN) { const p = bfs(e.c, c => c === e.tc, 3000); nx = p && p.length ? p[0] : -1; if (p && !p.length) { const b = G.brood.filter(b => !b.car)[0]; e.tc = b ? b.c : id(cx(G.queen.c), cy(G.queen.c)); return; } }
+      if (nx === undefined || nx < 0) {
+        const dx = Math.sign(cx(e.tc) - cx(e.c)), dy = Math.sign(cy(e.tc) - cy(e.c));
+        const opts = Math.abs(cx(e.tc) - cx(e.c)) >= Math.abs(cy(e.tc) - cy(e.c)) ? [[dx, 0], [0, dy || 1], [0, -(dy || 1)]] : [[0, dy], [dx || 1, 0], [-(dx || 1), 0]];
+        if (Math.random() < .25) opts.push([pick([-1, 1]), 0], [0, pick([-1, 1])]);
+        for (const [ox, oy] of opts) { const n = id(cx(e.c) + ox, cy(e.c) + oy); if ((ox || oy) && n >= 0 && n < N && cy(n) > SURF && T[n] !== STONE && T[n] !== VEIN && T[n] !== ROOT) { nx = n; break; } }
+      }
+      if (nx >= 0) { if (T[nx] !== TUN) setT(nx, TUN); e.dir = cx(nx) > cx(e.c) ? 1 : cx(nx) < cx(e.c) ? -1 : e.dir; e.vert = cx(nx) === cx(e.c); e.c = nx; }
+    }
+    e.x += (ctrX(e.c) - e.x) * Math.min(1, dt * 4); e.y += (ctrY(e.c) - e.y) * Math.min(1, dt * 4);
+  } else if (e.k === 'ant_cricket') {
+    if (!e.path) e.path = [];
+    const door = G.ants.find(a => a.cs === 'door' && a.st === 'post' && near(a.c, e.c));
+    if (door || G.sealed) { if (e.cd <= 0 && door) { e.cd = 1; door.hp -= 1; } if (e.life <= 0 || G.sealed) { enemyDie(e); log('アリヅカコオロギは入れずに去った。', 'good'); } return; }
+    if (R[e.c] === FOOD || (R[e.c] === QUEEN && !G.rooms.food)) { if (e.cd <= 0) { e.cd = 2; const k = pick(['S', 'P', 'F']); G.st[k] = Math.max(0, G.st[k] - .7); G.fx.push({x: e.x, y: e.y - 8, t: .8, txt: '盗'}); } if (e.life <= 0) { enemyDie(e); log('アリヅカコオロギが食料を盗んで消えた。', 'bad'); } return; }
+    if (!e.path.length) { e.path = bfs(e.c, c => R[c] === FOOD) || bfs(e.c, c => R[c] === QUEEN) || []; }
+    if (e.path.length) { const n = e.path[0], tx = ctrX(n), ty = ctrY(n), dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy), s = 34 * dt; if (Math.abs(dx) > .3) e.dir = dx > 0 ? 1 : -1; if (d <= s) { e.x = tx; e.y = ty; e.c = n; e.path.shift(); } else { e.x += dx / d * s; e.y += dy / d * s; } }
+  }
+  else if (e.k === 'antlion') { if (e.life <= 0) { enemyDie(e); log('アリジゴクは羽化して飛び去った。'); } }
+}
+function upBird(dt) {
+  const b = G.bird; if (!b) return; b.t += dt;
+  if (b.ph === 'shadow') { b.x += Math.sin(b.t * 1.5) * 20 * dt; if (b.t > 4) { b.ph = 'swoop'; b.t = 0; } }
+  else if (b.ph === 'swoop') {
+    if (b.t > .5 && b.ate < 3) { const v = G.ants.filter(a => onSurf(a) && Math.abs(a.x - b.x) < 48)[0]; if (v) { killAnt(v); b.ate++; } }
+    if (b.t > 1.6) { b.ph = 'leave'; b.t = 0; if (b.ate) log(`スズメに${b.ate}匹食べられた。`, 'bad'); }
+  } else if (b.t > 1.5) G.bird = null;
+}
+function upWater(dt) {
+  if (G.rain > 0) {
+    const ent = mainEnt();
+    for (const c of G.ent) { const door = G.ants.some(a => a.cs === 'door' && a.st === 'post' && a.c === c + COLS); if (!G.sealed && !door) W[c] = Math.min(1, W[c] + .006); }
+    for (const c of G.vein) W[c] = Math.min(1, W[c] + .003);
+    void ent;
+  }
+  for (let y = ROWS - 2; y >= SURF; y--) for (let x = 0; x < COLS; x++) {
+    const c = id(x, y); if (T[c] !== TUN || W[c] <= 0) continue;
+    const b = c + COLS; if (T[b] === TUN && W[b] < 1) { const m = Math.min(W[c], 1 - W[b]); W[b] += m; W[c] -= m; }
+    for (const n of [c - 1, c + 1]) if (cx(n) === x + (n - c) && T[n] === TUN && W[n] < W[c]) { const m = (W[c] - W[n]) / 3; W[n] += m; W[c] -= m; }
+    const sand = T[b] === SAND || T[c - 1] === SAND || T[c + 1] === SAND;
+    W[c] = Math.max(0, W[c] - (sand ? .006 : .0025) * (G.rain > 0 ? .5 : 1));
+  }
+}
+
+// ------------------------------------------------------------ jobs
+function assignJobs() {
+  const s = sp(), gen = [];
+  let doors = 0;
+  for (const a of G.ants) {
+    let j = null;
+    if (a.cs === 'soldier' || a.cs === 'nasute') j = 'guard';
+    else if (a.cs === 'replete') j = 'store';
+    else if (a.cs === 'door') { j = doors < Math.max(1, G.ent.length) ? 'door' : 'guard'; doors++; }
+    else if (a.cs === 'scout') j = 'forage';
+    else gen.push(a);
+    if (j && a.job !== j) setJob(a, j);
+  }
+  const anyDig = D.some((v, c) => v && HARD[T[c]]);
+  const r = {...G.jobs}; if (!anyDig) { r.forage += r.dig; r.dig = 0; }
+  const tot = r.forage + r.nurse + r.dig || 1, n = gen.length;
+  const want = {nurse: Math.round(n * r.nurse / tot), dig: Math.round(n * r.dig / tot)}; want.forage = Math.max(0, n - want.nurse - want.dig);
+  const pref = {minor: ['nurse', 'dig', 'forage'], worker: ['forage', 'dig', 'nurse']};
+  const have = {forage: 0, nurse: 0, dig: 0}, todo = [];
+  for (const a of gen) { if (want[a.job] !== undefined && have[a.job] < want[a.job]) have[a.job]++; else todo.push(a); }
+  for (const a of todo) {
+    const order = pref[a.cs] || ['forage', 'nurse', 'dig'];
+    const j = order.find(k => have[k] < want[k]) || 'forage';
+    have[j]++; if (a.job !== j) setJob(a, j);
+  }
+  G.jobCount = have;
+}
+function setJob(a, j) {
+  if (a.st === 'toStore' || a.st === 'escort' || a.st === 'carryBrood' || a.st === 'dump') return;
+  release(a); a.job = j;
+}
+
+// ------------------------------------------------------------ main step
+function step(dt) {
+  if (G.over) return;
+  G.time += dt;
+  const d = Math.floor(G.time / DAY); if (d !== G.day) { G.day = d; newDay(); }
+  if (G.rain > 0) { G.rain -= dt; if (G.rain <= 0) { G.rain = 0; log('雨がやんだ。ミミズが地表に出てきた。', 'good'); for (let i = 0; i < 3; i++) spawnPrey(false, 'earthworm'); } }
+  G.recall = Math.max(0, G.recall - dt); G.overflowT -= dt;
+  G.spawnT += dt; while (G.spawnT >= 1) { G.spawnT -= 1; spawnTick(); }
+  G.jobT -= dt; if (G.jobT <= 0) { G.jobT = 1; assignJobs(); }
+  for (const s of G.srcs) s.cd -= dt;
+  if (G.rooms.fung && G.st.L > 0) { const a = Math.min(G.st.L, dt / DAY * G.rooms.fung * 1.5); G.st.L -= a; addFood({S: a * .5, P: a * .6}, 0); }
+  upQueen(dt); if (G.over) return;
+  for (const b of [...G.brood]) upBrood(b, dt);
+  for (const a of [...G.ants]) if (!a.dead) upAnt(a, dt);
+  for (const it of G.items) upItem(it, dt);
+  G.items = G.items.filter(i => !i.gone);
+  for (const e of [...G.enemies]) if (!e.gone) upEnemy(e, dt);
+  upBird(dt);
+  G.waterT += dt; while (G.waterT > .1) { G.waterT -= .1; upWater(); }
+  for (const f of G.fx) { f.t -= dt; if (f.vy) f.y += f.vy * dt; }
+  G.fx = G.fx.filter(f => f.t > 0);
+  if (!G.ants.length && !G.brood.length && G.queen.food <= 0) G.queen.hp -= dt * 2;
+}
+function gameOver() {
+  G.over = true; setSpeed(0);
+  const y = Math.floor(G.day / 24) + 1, s = season();
+  $('over').innerHTML = `<h2>女王が倒れた</h2><p>${esc(sp().ja)}のコロニーは ${y}年目の${SEASONS[s]}、${G.day + 1}日目に幕を閉じました。最大 ${G.maxPop}匹、誕生 ${G.born}匹。</p><button class="go" id="again">女王を選び直す</button>`;
+  $('over').classList.add('on'); $('again').onclick = showStart;
+}
+
+// ------------------------------------------------------------ drawing
+let camX = 0, camY = 0, VW = 0, VH = 0, Z = 2, dpr = 1;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  const r = cv.getBoundingClientRect(); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  Z = Math.max(1, Math.round(zl * dpr)); VW = cv.width / Z; VH = cv.height / Z; clampCam();
+}
+function clampCam() {
+  const ww = COLS * CS, wh = ROWS * CS;
+  camX = VW >= ww ? (ww - VW) / 2 : Math.max(0, Math.min(ww - VW, camX));
+  camY = VH >= wh ? (wh - VH) / 2 : Math.max(0, Math.min(wh - VH, camY));
+}
+function centerCam() { resize(); camX = G.ex * CS - VW / 2; camY = (SURF - 4) * CS; clampCam(); }
+function sprC(k, fr, x, y, flip, rot, fv, alpha) {
+  const s = DATA[k], im = IMG[k][fr % IMG[k].length];
+  X.save(); X.translate(Math.round(x), Math.round(y)); if (rot) X.rotate(rot); X.scale(flip ? -1 : 1, fv ? -1 : 1);
+  if (alpha != null) X.globalAlpha = alpha;
+  X.drawImage(im, -Math.floor(s.w / 2), -Math.floor(s.h / 2)); X.restore();
+}
+const onGround = (k, x, cellY) => cellY * CS + CS - DATA[k].h / 2;
+function drawAnt(a) {
+  let k = a.sk;
+  if (sp().leaf && a.st === 'toStore' && a.tgt && a.tgt.k === 'leaf') k = 'w_leaf';
+  const vert = Math.abs(a.vy) > .7 && a.path.length;
+  const moving = a.path.length || a.st === 'digging' || a.st === 'fight' || a.st === 'feeding';
+  const fr = moving ? a.fr : 0;
+  if (vert) sprC(k, fr, a.x, a.y, false, a.vy < 0 ? -Math.PI / 2 : Math.PI / 2);
+  else sprC(k, fr, a.x, a.y + 8 - DATA[k].h / 2, a.dir < 0);
+  if (a.carry && a.carry.k === 'soil') { X.fillStyle = '#8e6a46'; X.fillRect(Math.round(a.x + a.dir * 9) - 2, Math.round(a.y) - 2, 4, 4); }
+  if (a.carry && a.carry.k === 'drop') { X.fillStyle = '#f0c040'; X.fillRect(Math.round(a.x + a.dir * 9) - 2, Math.round(a.y), 3, 3); }
+  if (a.par) { X.fillStyle = '#ff6a4a'; X.fillRect(Math.round(a.x) - 1, Math.round(a.y) - 9, 2, 2); }
+  if (a.st === 'digging' && a.tgt != null) { const c = a.tgt; X.fillStyle = '#f0a020'; X.fillRect(cx(c) * CS + 2, cy(c) * CS + CS - 3, Math.round(12 * Math.min(1, P[c])), 2); }
+}
+function draw() {
+  if (!G) return;
+  const t = tod(), ss = season();
+  X.setTransform(1, 0, 0, 1, 0, 0); X.imageSmoothingEnabled = false;
+  X.fillStyle = '#1a120b'; X.fillRect(0, 0, cv.width, cv.height);
+  X.setTransform(Z, 0, 0, Z, -Math.round(camX * Z), -Math.round(camY * Z)); X.imageSmoothingEnabled = false;
+  // sky
+  const night = Math.max(0, Math.min(1, (t - .7) / .06)) * (t > .7 ? 1 : 0) + (t < .04 ? 1 - t / .04 : 0);
+  const skyTop = ss === 3 ? [190, 200, 210] : [191, 224, 236], skyBot = ss === 3 ? [235, 238, 240] : ss === 2 ? [244, 226, 190] : [238, 242, 218];
+  const mix = (c, n) => c.map((v, i) => Math.round(v * (1 - n * .8) + [18, 26, 48][i] * n * .8));
+  const gr = X.createLinearGradient(0, 0, 0, SURF * CS);
+  const rainD = G.rain > 0 ? .35 : 0;
+  gr.addColorStop(0, `rgb(${mix(skyTop, Math.max(night, rainD)).join()})`); gr.addColorStop(1, `rgb(${mix(skyBot, Math.max(night, rainD)).join()})`);
+  X.fillStyle = gr; X.fillRect(0, 0, COLS * CS, SURF * CS);
+  if (night > .5) for (let i = 0; i < 60; i++) { X.fillStyle = `rgba(240,235,210,${night * hsh(i, 2)})`; X.fillRect(Math.floor(hsh(i, 1) * COLS * CS), Math.floor(hsh(i, 3) * (SURF - 3) * CS), 1, 1); }
+  // sun / moon
+  const arc = t < .74 ? t / .74 : (t - .74) / .26, ax = arc * COLS * CS, ay = SURF * CS * .7 - Math.sin(arc * Math.PI) * SURF * CS * .55;
+  X.fillStyle = t < .74 ? '#ffe9a8' : '#f2ecd8'; X.fillRect(Math.round(ax) - 5, Math.round(ay) - 5, 10, 10);
+  // terrain
+  X.drawImage(TC, 0, 0);
+  if (ss === 3) { X.fillStyle = '#f4f8fa'; for (let x = 0; x < COLS; x++) if (T[id(x, SURF)] === GRASS) X.fillRect(x * CS, SURF * CS, CS, 3); }
+  // mound
+  const ent = mainEnt();
+  if (ent >= 0) {
+    const h = Math.min(5, Math.floor(G.mound / 6));
+    for (let i = 0; i < h; i++) { const w = (h - i) * 2 + 1; for (let j = 0; j < w; j++) { X.drawImage(IMG.tile_mound[0], cx(ent) * CS + 16 + (j - (w - 1) / 2) * 8 + 4 + (h * 8), SURF * CS - 8 * (i + 1)); } }
+    if (G.sealed) for (const c of G.ent) { X.drawImage(IMG.tile_stone[0], cx(c) * CS + 4, cy(c) * CS); }
+  }
+  // water
+  for (let c = SURF * COLS; c < N; c++) if (W[c] > .02) { const h = Math.round(CS * Math.min(1, W[c])); X.fillStyle = 'rgba(58,122,176,.72)'; X.fillRect(cx(c) * CS, cy(c) * CS + CS - h, CS, h); X.fillStyle = 'rgba(191,228,244,.8)'; X.fillRect(cx(c) * CS, cy(c) * CS + CS - h, CS, 1); }
+  // dig marks
+  X.lineWidth = 1;
+  for (let c = 0; c < N; c++) if (D[c]) { const ok = HARD[T[c]]; X.strokeStyle = ok ? '#f0a020' : '#e04a3a'; X.setLineDash([2, 2]); X.strokeRect(cx(c) * CS + .5, cy(c) * CS + .5, CS - 1, CS - 1); X.setLineDash([]); if (P[c] > 0) { X.fillStyle = 'rgba(240,160,32,.35)'; X.fillRect(cx(c) * CS, cy(c) * CS + CS * (1 - P[c]), CS, CS * P[c]); } }
+  // food piles
+  const piles = []; for (let c = 0; c < N; c++) if (R[c] === FOOD) piles.push(c);
+  if (!piles.length) for (let c = 0; c < N; c++) if (R[c] === QUEEN && cy(c) === cy(G.queen.c) && cx(c) <= cx(G.queen.c) - 1) piles.push(c);
+  const icons = []; const iconFor = {S: 'berry', P: 'fly_dead', F: 'seed', C: 'pillbug'};
+  for (const k of ['S', 'P', 'F', 'C']) for (let i = 0; i < Math.min(12, Math.floor(G.st[k] / 4)); i++) icons.push(iconFor[k]);
+  if (sp().leaf) for (let i = 0; i < Math.min(8, Math.floor(G.st.L / 3)); i++) icons.push('leaf');
+  icons.forEach((k, i) => { const c = piles[Math.floor(i / 2) % (piles.length || 1)]; if (c == null) return; const layer = Math.floor(i / (piles.length * 2)); sprC(k, 0, cx(c) * CS + (i % 2 ? 11 : 5), cy(c) * CS + CS - DATA[k].h / 2 - layer * 4, i % 2); });
+  // sources
+  for (const s of G.srcs) { if (s.k === 'flower') sprC('flower', 0, s.x, onGround('flower', s.x, SURF - 1)); else if (s.alive) sprC('aphid', 0, s.x, onGround('aphid', s.x, SURF - 1) - 2, s.x < 0); }
+  // antlion pits
+  for (const e of G.enemies) if (e.k === 'antlion') { const px = cx(e.c) * CS, py = SURF * CS; X.fillStyle = '#c4a06a'; for (let i = 0; i < 6; i++) X.fillRect(px + i, py + i, CS - i * 2, 1); X.fillStyle = '#a8875a'; X.fillRect(px + 6, py + 6, 4, 2); sprC('antlion', 0, px + 8, py + 9, e.fr, 0, false, .9); }
+  // queen & brood
+  const q = G.queen, s = sp(), qk = s.q;
+  sprC(qk, 0, q.x, onGround(qk, q.x, cy(q.c)), false);
+  if (s.king) sprC(s.king, 0, q.x - 26, onGround(s.king, 0, cy(q.c)), false);
+  for (const b of G.brood) {
+    let k = b.st === 'egg' ? 'egg' : b.st === 'pupa' ? (s.cocoon ? 'cocoon' : 'pupa') : b.st === 'nymph' ? 't_nymph' : (b.fed >= CA[b.cs].feeds / 2 ? 'larva_l' : 'larva_s');
+    if (b.car) { sprC(k, 0, b.car.x + b.car.dir * 6, b.car.y - 6, b.car.dir < 0); continue; }
+    const ox = [-5, 4, -1, 6, -7, 2][b.slot % 6], x = ctrX(b.c) + ox;
+    sprC(k, Math.floor(G.time * 2) % 2, x, cy(b.c) * CS + CS - DATA[k].h / 2 - (b.slot >= 6 ? 3 : 0), b.slot % 2 === 1);
+    if ((b.st === 'larva' || b.st === 'nymph') && b.hun > 1) { X.fillStyle = '#e04a3a'; X.fillRect(x - 1, cy(b.c) * CS + 1, 2, 3); }
+  }
+  // items
+  for (const it of G.items) {
+    if (it.carried && it.k === 'leaf' && sp().leaf) continue;
+    const k = it.k, y = it.carried ? it.y : cy(it.c) * CS + CS - DATA[k].h / 2 - (it.hop > 0 ? Math.sin((.5 - it.hop) * 2 * Math.PI) * 8 : 0);
+    sprC(k, it.live ? Math.floor(G.time * 4) % 2 : 0, it.x, y, it.dir < 0, 0, it.dead);
+  }
+  // ants & enemies
+  for (const a of G.ants) drawAnt(a);
+  for (const e of G.enemies) {
+    if (e.k === 'antlion') continue;
+    const k = e.k;
+    if (e.k === 'centipede') sprC(k, 0, e.x, e.y + (e.vert ? 0 : 8 - DATA[k].h / 2), e.dir < 0, e.vert ? Math.PI / 2 : 0, false, T[e.c] === TUN ? 1 : .55);
+    else if (e.k === 'phorid') sprC(k, e.fr, e.x, e.y, false);
+    else if (e.k === 'lycaenid') sprC(k, 0, e.x, cy(e.c) * CS + CS - DATA[k].h / 2, false);
+    else if (e.k === 'ant_cricket') sprC(k, e.fr, e.x, e.y + 8 - DATA[k].h / 2, e.dir < 0);
+    else sprC(k, e.fr, e.x, cy(e.c) * CS + CS - DATA[k].h / 2, e.dir < 0);
+    if (e.hp < e.mhp && !e.guest) { X.fillStyle = '#000a'; X.fillRect(e.x - 8, e.y - 14, 16, 2); X.fillStyle = '#e04a3a'; X.fillRect(e.x - 8, e.y - 14, 16 * e.hp / e.mhp, 2); }
+  }
+  // bird
+  if (G.bird) {
+    const b = G.bird;
+    if (b.ph === 'shadow') { X.fillStyle = `rgba(0,0,0,${.15 + .1 * Math.sin(b.t * 8)})`; X.beginPath(); X.ellipse(b.x, SURF * CS - 2, 30 + b.t * 4, 4, 0, 0, Math.PI * 2); X.fill(); }
+    else { const k = b.ph === 'swoop' ? Math.min(1, b.t / .6) : 1 - b.t / 1.5, by = (SURF - 1) * CS + 8 - (1 - k) * 120 - (b.ph === 'leave' ? 0 : 0); sprC('bird', 0, b.x + (b.ph === 'leave' ? b.t * 80 : 0), by - 4, false); }
+  }
+  // fx
+  for (const f of G.fx) {
+    if (f.line) { X.strokeStyle = f.col || '#f4ecc4'; X.lineWidth = 2; X.beginPath(); X.moveTo(f.line[0], f.line[1]); X.lineTo(f.line[2], f.line[3]); X.stroke(); continue; }
+    if (f.dot) { X.fillStyle = f.dot; X.fillRect(Math.round(f.x), Math.round(f.y), 1, 1); continue; }
+    X.font = '8px DotGothic16, monospace'; X.textAlign = 'center'; X.fillStyle = f.txt === '♥' ? '#ff8aa8' : f.txt === '+' ? '#f0c040' : '#fff';
+    X.fillText(f.txt, f.x, f.y - (1 - f.t) * 8);
+  }
+  // night & rain over the surface
+  if (night > 0 || G.rain > 0) {
+    X.fillStyle = `rgba(10,14,40,${night * .45 + (G.rain > 0 ? .12 : 0)})`; X.fillRect(0, 0, COLS * CS, SURF * CS + 4);
+  }
+  if (G.rain > 0) { X.strokeStyle = 'rgba(190,220,240,.55)'; X.lineWidth = 1; X.beginPath(); const o = (G.time * 160) % 32; for (let i = 0; i < 160; i++) { const x = hsh(i, 11) * COLS * CS, y = (hsh(i, 12) * SURF * CS + o * (1 + hsh(i, 13))) % (SURF * CS); X.moveTo(x, y); X.lineTo(x - 2, y + 6); } X.stroke(); }
+  // selection
+  if (sel && !sel.dead && !sel.gone) { X.strokeStyle = '#f0a020'; X.lineWidth = 1; const r = 12; X.strokeRect(Math.round(sel.x) - r + .5, Math.round(sel.y) - r + .5, r * 2, r * 2); }
+}
+
+// ------------------------------------------------------------ panel
+function buildPanel() {
+  const s = sp(), castes = s.castes || ['minor', 'worker', 'soldier', 'scout', 'replete', 'door'];
+  $('diet').innerHTML = [['bal', 'バランス'], ['P', 'タンパク'], ['S', '糖'], ['F', '脂質'], ['C', 'キチン']].map(([k, t]) => `<button data-diet="${k}">${t}</button>`).join('');
+  $('policy').innerHTML = `<button data-pol="auto">自動</button>` + castes.map(k => `<button data-pol="${k}">${esc(CA[k].s)}</button>`).join('');
+  $('jobs').innerHTML = [['forage', '採餌'], ['nurse', '育児'], ['dig', '掘削']].map(([k, t]) => `<label class="job"><span>${t}</span><input type="range" min="0" max="10" step="1" data-job="${k}" value="${G.jobs[k]}" aria-label="${t}の割合"><span class="v" id="jc_${k}">0</span></label>`).join('');
+  syncPanel(); G.logDirty = true;
+}
+function syncPanel() {
+  document.querySelectorAll('[data-diet]').forEach(b => b.setAttribute('aria-pressed', b.dataset.diet === G.diet));
+  document.querySelectorAll('[data-pol]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pol === G.policy));
+  const c = G.policy === 'auto' ? null : costOf(G.policy);
+  $('pcost').textContent = c ? `1匹あたり：${CA[G.policy].feeds}回の給餌 × ` + Object.entries(c).map(([k, v]) => `${FK.find(f => f[0] === k)[1]}${+v.toFixed(1)}`).join('＋') + `。タンパクが足りないときは脂質で代用（1.2倍）。${{minor: '安く早い。育児と掘削が得意。', worker: '採餌の主力。', soldier: '天敵と戦う。高価。', scout: '足が速く、餌の場所と鳥の影を仲間に知らせる。', replete: '食料庫の貯蔵量を大きく増やす。', door: '入口に陣取り、水と侵入者を防ぐ。', nasute: '離れた敵に粘着液を吹く。'}[G.policy]}` : '自動：兵隊が1割を切ると兵隊、偵察がいなければ偵察、それ以外は働きアリを育てる。';
+}
+let panelT = 0;
+function updPanel() {
+  const s = sp(), castes = s.castes || ['minor', 'worker', 'soldier', 'scout', 'replete', 'door'];
+  $('pop').textContent = G.ants.length;
+  $('castes').innerHTML = castes.map(k => `<span>${esc(CA[k].s)} <b>${G.ants.filter(a => a.cs === k).length}</b></span>`).join('');
+  const bc = k => G.brood.filter(b => b.st === k).length;
+  $('brood').textContent = s.noPupa ? `卵 ${bc('egg')}・ニンフ ${bc('nymph')}` : `卵 ${bc('egg')}・幼虫 ${bc('larva')}・蛹 ${bc('pupa')}　（上限 ${10 + G.rooms.nurs * 5}）`;
+  const cap = capFood();
+  $('cap').textContent = `貯蔵 ${Math.round(storeTotal())} / ${cap}`;
+  let fh = FK.map(([k, t, col]) => `<div class="row"><span>${t}</span><span class="m"><i style="width:${Math.min(100, G.st[k] / cap * 300)}%;background:${col}"></i></span><span class="v">${G.st[k].toFixed(1)}</span></div>`).join('');
+  if (s.leaf) fh += `<div class="row"><span>葉</span><span class="m"><i style="width:${Math.min(100, G.st.L / capLeaf() * 100)}%;background:#5c9c34"></i></span><span class="v">${G.st.L.toFixed(1)}</span></div>`;
+  if (G.st.T > .05) fh += `<p class="sub">テントウムシの毒素 ${G.st.T.toFixed(1)}：女王が食べると攻撃↑・体力↓</p>`;
+  $('food').innerHTML = fh;
+  const q = G.queen;
+  $('qstate').textContent = q.food > 0 ? (winter() ? '冬眠中' : '産卵中') : '空腹';
+  $('queen').innerHTML = `<div class="row"><span>体力</span><span class="m"><i style="width:${q.hp / q.mhp * 100}%;background:${q.hp < 25 ? '#d8482c' : '#5c9c34'}"></i></span><span class="v">${Math.ceil(q.hp)}</span></div>`;
+  const tr = traitsNow();
+  $('traits').innerHTML = [['pow', '力', '#c8442a'], ['spd', '速さ', '#f0a020'], ['vit', '体力', '#e8c060'], ['arm', '硬さ', '#7a8a9a']].map(([k, t, col]) => `<div class="row"><span>${t}</span><span class="m"><i style="width:${Math.min(100, tr[k] / 2 * 100)}%;background:${col}"></i></span><span class="v">×${tr[k].toFixed(2)}</span></div>`).join('');
+  if (G.jobCount) for (const k of ['forage', 'nurse', 'dig']) $('jc_' + k).textContent = G.jobCount[k];
+  $('jobInfo').textContent = recallActive() ? (winter() ? '冬：地上に出ない' : G.sealed ? '入口封鎖中' : '退避中') : '';
+  const y = Math.floor(G.day / 24) + 1, ss = season();
+  $('date').textContent = `${y}年目 ${SEASONS[ss]} ${G.day % 6 + 1}日`;
+  $('clk').style.width = (tod() * 100) + '%';
+  $('wx').textContent = (isNight() ? '夜' : '昼') + (G.rain > 0 ? '・雨' : '');
+  const thr = G.enemies.filter(e => !e.guest);
+  $('danger').hidden = !thr.length && !G.bird;
+  $('danger').textContent = '⚠ ' + [...(G.bird ? ['スズメ'] : []), ...thr.map(e => DATA[e.k].ja)].join('・');
+  $('recallBtn').setAttribute('aria-pressed', G.recall > 0); $('recallBtn').textContent = G.recall > 0 ? `退避中 ${Math.ceil(G.recall)}` : '地上から退避';
+  $('sealBtn').setAttribute('aria-pressed', G.sealed);
+  if (G.logDirty) { G.logDirty = false; $('log').innerHTML = G.log.map(l => `<li class="${l.kind}"><time>${esc(l.t)}</time>${esc(l.msg)}</li>`).join(''); }
+  if (sel) showInsp();
+}
+const JOBJA = {forage: '採餌', nurse: '育児', dig: '掘削', guard: '防衛', door: '入口の見張り', store: '蜜の貯蔵', idle: '待機'};
+const STJA = {toItem: '獲物へ向かう', fight: '獲物と格闘中', hold: '仲間を待って運ぶ準備', toStore: '巣へ運搬中', escort: '一緒に運搬中', toSrc: '蜜を集めに行く', sip: '蜜を吸っている', toFeed: '幼虫に餌を運ぶ', feeding: '幼虫に給餌中', toBrood: '卵を迎えに行く', carryBrood: '育児室へ運ぶ', toDig: '掘る場所へ', digging: '掘っている', dump: '土を地上に捨てに行く', chase: '敵を追跡中', post: '持ち場についている', hide: '巣の奥へ避難', rest: '休憩', wander: '歩き回る'};
+function showInsp() {
+  const e = sel, el = $('insp');
+  if (!e || e.dead || e.gone || (e.st && G.brood.indexOf(e) < 0 && e.fed !== undefined)) { el.classList.remove('on'); sel = null; return; }
+  let h = '';
+  if (e.cs && e.job) h = `<b>${esc(CA[e.cs].ja)}</b>仕事：${JOBJA[e.job]}（${STJA[e.st] || '考え中'}）<br>体力 ${e.hp.toFixed(1)}/${e.mhp.toFixed(1)}・攻撃 ${e.atk.toFixed(1)}・${Math.floor(e.age / DAY)}日齢<br>形質 力×${e.tr.pow.toFixed(2)} 速×${e.tr.spd.toFixed(2)} 体×${e.tr.vit.toFixed(2)} 硬×${e.tr.arm.toFixed(2)}${e.par ? '<br><span style="color:#a8301a">ノミバエに寄生されている</span>' : ''}`;
+  else if (e.fed !== undefined) h = `<b>${{egg: '卵', larva: '幼虫', pupa: '蛹', nymph: 'ニンフ'}[e.st]}</b>${e.cs ? `${esc(CA[e.cs].ja)}になる予定・給餌 ${e.fed}/${CA[e.cs].feeds}` : 'あと少しでふ化'}${e.hun > .8 ? '<br><span style="color:#a8301a">おなかをすかせている</span>' : ''}`;
+  else if (e.k && e.mhp !== undefined && G.enemies.includes(e)) h = `<b>${esc(DATA[e.k].ja)}</b>${esc(NOTE(e.k))}<br>体力 ${Math.ceil(e.hp)}/${e.mhp}${e.guest ? '<br><button id="evict">追い出す</button>' : ''}`;
+  else if (e.f) h = `<b>${esc(DATA[e.k].ja)}${e.dead ? 'の亡骸' : ''}</b>${esc(NOTE(e.k))}<br>` + Object.entries(e.f).map(([k, v]) => `${k === 'L' ? '葉' : FK.find(f => f[0] === k)[1]} ${v}`).join('・') + `・運ぶのに${e.need}匹${e.live ? `<br>生きている（体力 ${Math.ceil(e.hp)}）` : ''}${canTake(e) ? '' : '<br>この種は食べない'}`;
+  else if (e === G.queen) h = `<b>${esc(sp().ja)}の女王</b>体力 ${Math.ceil(e.hp)}/${e.mhp}<br>献立で次の世代の形質が変わる。`;
+  el.innerHTML = h; el.classList.add('on');
+  const ev = $('evict'); if (ev) ev.onclick = () => { enemyDie(e); log('クロシジミの幼虫を巣の外へ運び出した。'); el.classList.remove('on'); };
+}
+
+// ------------------------------------------------------------ input
+const toolHints = {look: '見る：ドラッグで移動、アリや天敵をクリックで詳しく見る。', dig: '掘る：土をなぞると印がつき、掘削係が掘ります。石・根・水脈は掘れません。', undig: '取消：掘る印をなぞって消します。', food: '食料庫：掘った通路をなぞると食料庫になります（1マスで貯蔵+12）。', nursery: '育児室：通路をなぞると育児室に。成長1.5倍、卵の上限+5。', fungus: '菌園：葉が少しずつ糖とタンパクに変わります（1マスごとに速くなる）。', unroom: '部屋を解除：なぞった通路を普通の通路に戻します。'};
+function setTool(t) { tool = t; document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t)); cv.classList.toggle('paint', t !== 'look'); $('toolHint').textContent = toolHints[t]; }
+function setSpeed(s) { speed = s; document.querySelectorAll('[data-spd]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.spd === s)); }
+const cellAt = e => { const r = cv.getBoundingClientRect(); const wx = camX + (e.clientX - r.left) * dpr / Z, wy = camY + (e.clientY - r.top) * dpr / Z; return {wx, wy, c: wx >= 0 && wy >= 0 && wx < COLS * CS && wy < ROWS * CS ? id(Math.floor(wx / CS), Math.floor(wy / CS)) : -1}; };
+function paint(e) {
+  const {c} = cellAt(e); if (c < 0 || !G) return; const y = cy(c);
+  if (tool === 'dig') { if (y >= SURF && T[c] !== TUN && HARD[T[c]]) D[c] = 1; }
+  else if (tool === 'undig') { D[c] = 0; P[c] = 0; }
+  else if (T[c] === TUN && y > SURF && R[c] !== QUEEN) {
+    const k = {food: FOOD, nursery: NURS, fungus: FUNG, unroom: 0}[tool];
+    if (k !== undefined && R[c] !== k) { R[c] = k; drawCell(c); terrainChanged(); }
+  }
+}
+let drag = null;
+cv.addEventListener('pointerdown', e => { if (!G) return; cv.setPointerCapture(e.pointerId); drag = {x: e.clientX, y: e.clientY, cx: camX, cy: camY, moved: false, pan: tool === 'look' || e.button !== 0}; if (!drag.pan) paint(e); });
+cv.addEventListener('pointermove', e => { if (!drag) return; if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true; if (drag.pan) { camX = drag.cx - (e.clientX - drag.x) * dpr / Z; camY = drag.cy - (e.clientY - drag.y) * dpr / Z; clampCam(); } else paint(e); });
+cv.addEventListener('pointerup', e => { if (drag && drag.pan && !drag.moved) inspect(e); drag = null; });
+cv.addEventListener('pointercancel', () => drag = null);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => { e.preventDefault(); camX += e.deltaX / Z * dpr; camY += e.deltaY / Z * dpr; clampCam(); }, {passive: false});
+function inspect(e) {
+  const {wx, wy} = cellAt(e); let best = null, bd = 14;
+  const cand = [...G.ants, ...G.enemies, ...G.items, G.queen, ...G.brood.map(b => Object.assign(b, {x: b.car ? b.car.x : ctrX(b.c), y: b.car ? b.car.y : ctrY(b.c) + 4}))];
+  for (const o of cand) { const d = Math.hypot(o.x - wx, o.y - wy); if (d < bd) { bd = d; best = o; } }
+  sel = best; if (sel) showInsp(); else $('insp').classList.remove('on');
+}
+document.querySelector('.spd').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.spd) setSpeed(+b.dataset.spd); if (b.dataset.zoom) { const mx = camX + VW / 2, my = camY + VH / 2; zl = Math.max(1, Math.min(4, zl + +b.dataset.zoom)); resize(); camX = mx - VW / 2; camY = my - VH / 2; clampCam(); } });
+$('tools').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
+$('sealBtn').addEventListener('click', () => { if (!G) return; G.sealed = !G.sealed; log(G.sealed ? '入口を小石で塞いだ。水と侵入者は防げるが、餌は集められない。' : '入口を開けた。'); });
+$('recallBtn').addEventListener('click', () => { if (!G) return; G.recall = G.recall > 0 ? 0 : 12; });
+$('diet').addEventListener('click', e => { const b = e.target.closest('[data-diet]'); if (b) { G.diet = b.dataset.diet; syncPanel(); } });
+$('policy').addEventListener('click', e => { const b = e.target.closest('[data-pol]'); if (b) { G.policy = b.dataset.pol; syncPanel(); } });
+$('jobs').addEventListener('input', e => { const i = e.target.closest('[data-job]'); if (i) { G.jobs[i.dataset.job] = +i.value; G.jobT = 0; } });
+document.addEventListener('keydown', e => {
+  if (!G || e.target.closest('input')) return;
+  const k = e.key;
+  if (k === ' ') { e.preventDefault(); setSpeed(speed ? 0 : 1); }
+  else if (k === '1' || k === '2' || k === '3') setSpeed([1, 2, 4][+k - 1]);
+  else if (k === 'd' || k === 'D') setTool('dig'); else if (k === 'v' || k === 'V') setTool('look');
+  else if (k.startsWith('Arrow')) { e.preventDefault(); const s = 48; camX += k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0; camY += k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0; clampCam(); }
+});
+
+// ------------------------------------------------------------ start screen
+let chosen = 'kuro';
+function showStart() {
+  const list = $('spList');
+  list.innerHTML = Object.entries(SPECIES).map(([k, s]) => { const lock = s.lock && !unlock[s.lock]; return `<button class="spc${lock ? ' lock' : ''}" data-sp="${k}" aria-pressed="${k === chosen}" ${lock ? 'aria-disabled="true"' : ''}><canvas width="120" height="48"></canvas><span><b>${lock ? '？？？' : esc(s.ja)}</b>${lock ? esc(s.lockTxt) : esc(s.feat)}</span></button>`; }).join('');
+  list.querySelectorAll('.spc').forEach(b => {
+    const s = SPECIES[b.dataset.sp], c = b.querySelector('canvas'), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    const q = DATA[s.q], wk = s.own && s.own.worker ? s.own.worker : 'worker';
+    const sc = 2; g.fillStyle = '#5a3c24'; g.fillRect(0, 40, 120, 8);
+    g.drawImage(IMG[s.q][0], 8, 40 - q.h * sc + 2, q.w * sc, q.h * sc);
+    const w = DATA[wk]; g.drawImage(IMG[wk][0], 112 - w.w * sc, 40 - w.h * sc + 2, w.w * sc, w.h * sc);
+  });
+  $('start').classList.add('on'); $('over').classList.remove('on');
+}
+$('spList').addEventListener('click', e => { const b = e.target.closest('.spc'); if (!b || b.classList.contains('lock')) return; chosen = b.dataset.sp; $('spList').querySelectorAll('.spc').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('goBtn').addEventListener('click', () => newGame(chosen));
+
+// ------------------------------------------------------------ loop
+let last = performance.now();
+function loop(now) {
+  const real = Math.min(.1, (now - last) / 1000); last = now;
+  if (G && speed) { let rem = real * speed; while (rem > 0) { const d = Math.min(.05, rem); step(d); rem -= d; } }
+  if (alertT > 0) { alertT -= real; if (alertT <= 0) $('alert').classList.remove('on'); }
+  draw();
+  panelT -= real; if (G && panelT <= 0) { panelT = .25; updPanel(); }
+  requestAnimationFrame(loop);
+}
+const stageRO = new ResizeObserver(() => { resize(); }); stageRO.observe($('stage'));
+if (innerWidth < 600) zl = 1;
+setTool('look');
+// a demo colony runs behind the start screen
+newGame('kuro'); showStart(); setSpeed(1);
+window.__G = () => G; window.__step = step; window.__dbg = {D, R, T, id, SURF, drawCell, terrainChanged, spawnEnemy, startBird};
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
